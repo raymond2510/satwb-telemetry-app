@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f172a">
+  <title>SatWB BLE Telemetry Charts</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <style>
+    :root {
+      --bg-light: #f1f5f9;
+      --bg-dark: #0b1120;
+      --surface-light: #ffffff;
+      --surface-dark: #131c31;
+      --surface-alt-light: #e2e8f0;
+      --surface-alt-dark: #1e293b;
+      --border-light: #cbd5e1;
+      --border-dark: #334155;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #94a3b8;
+      --brand-light: #0284c7;
+      --brand-dark: #38bdf8;
+      --ok-light: #059669;
+      --ok-dark: #34d399;
+      --warn-light: #d97706;
+      --warn-dark: #fbbf24;
+      --danger-light: #dc2626;
+      --danger-dark: #f87171;
+      --violet-light: #7c3aed;
+      --violet-dark: #a78bfa;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --ok: var(--ok-light);
+      --warn: var(--warn-light);
+      --danger: var(--danger-light);
+      --violet: var(--violet-light);
+
+      color-scheme: light dark;
+      accent-color: var(--brand);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --ok: var(--ok-dark);
+        --warn: var(--warn-dark);
+        --danger: var(--danger-dark);
+        --violet: var(--violet-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --violet: light-dark(var(--violet-light), var(--violet-dark));
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px 14px 40px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.connected { background: var(--ok); }
+    .dot.busy { background: var(--warn); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 0.96rem;
+    }
+
+    .banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .banner.warn {
+      border-color: var(--warn);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 40px;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    button.ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: transparent;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .src-fram { color: var(--ok); }
+    .src-ram { color: var(--warn); }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    progress {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-latest {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 185px;
+      display: block;
+      touch-action: pan-y;
+    }
+
+    .chart-empty {
+      height: 185px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    /* Accessible responsive table (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(360px, 60vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+      --label-1: "Record #";
+      --label-2: "Distance (mm)";
+      --label-3: "Moisture";
+      --label-4: "Battery (mV)";
+      --label-5: "Rainfall (0.1 mm)";
+    }
+
+    caption {
+      text-align: start;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: start;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 700;
+    }
+
+    @container (width < 520px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        margin: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border);
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      td:last-child { border-bottom: none; }
+      td:nth-child(2)::before { content: var(--label-2); color: var(--muted); font-weight: 500; }
+      td:nth-child(3)::before { content: var(--label-3); color: var(--muted); font-weight: 500; }
+      td:nth-child(4)::before { content: var(--label-4); color: var(--muted); font-weight: 500; }
+      td:nth-child(5)::before { content: var(--label-5); color: var(--muted); font-weight: 500; }
+    }
+
+    details summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .log-box {
+      margin-top: 8px;
+      background: #020617;
+      color: #cbd5e1;
+      color-scheme: dark;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="title-wrap">
+        <h1>SatWB BLE Telemetry</h1>
+        <p>STM32WB55RG on-demand FRAM / RAM line charts</p>
+      </div>
+      <div class="pill" id="connPill" aria-live="polite">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Disconnected</span>
+      </div>
+    </header>
+
+    <div class="banner warn hidden" id="btWarn">
+      Web Bluetooth is not available in this browser. Open this HTTPS URL in <strong>Chrome on Android</strong> (or desktop Chrome/Edge).
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>1. Connection &amp; Node Status</h2>
+        <div class="btn-row">
+          <button id="btnConnect" class="primary">Connect SatWB</button>
+          <button id="btnDisconnect" class="danger hidden">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-label">Firmware</div>
+          <div class="stat-val" id="stFw">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Slot</div>
+          <div class="stat-val" id="stSlot">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Storage</div>
+          <div class="stat-val" id="stSrc">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Stored Records</div>
+          <div class="stat-val" id="stStored">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Sample Seq</div>
+          <div class="stat-val" id="stSeq">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Log Interval</div>
+          <div class="stat-val" id="stInt">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>2. Trigger Transmission from Board</h2>
+        <span class="pill" id="rxCountPill">0 plotted</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnGet" class="ok" disabled>Fetch All (GET)</button>
+        <button id="btnGetClear" class="primary" disabled>Fetch &amp; Clear</button>
+        <button id="btnLatest" disabled>Fetch Latest</button>
+        <button id="btnSample" disabled>Force Sample</button>
+        <button id="btnStatus" disabled>Refresh Status</button>
+        <button id="btnClearBoard" class="danger" disabled>Clear Board Storage</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progLabel">Connect to SatWB-NeedA or SatWB-NeedB, then tap Fetch All.</span>
+          <span id="progPct"></span>
+        </div>
+        <progress id="progBar" value="0" max="100"></progress>
+      </div>
+    </section>
+
+    <section aria-label="Sensor line charts">
+      <div class="charts-grid" id="chartsGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>3. Received Records</h2>
+        <div class="btn-row">
+          <button id="btnCsv" disabled>Export CSV</button>
+          <button id="btnClearView" disabled>Clear Chart</button>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="records-table-caption" class="table-wrapper">
+        <table>
+          <caption id="records-table-caption">Chronological sensor records received from STM32WB55RG</caption>
+          <thead>
+            <tr>
+              <th scope="col">Record #</th>
+              <th scope="col">Distance (mm)</th>
+              <th scope="col">Moisture</th>
+              <th scope="col">Battery (mV)</th>
+              <th scope="col">Rainfall (0.1 mm)</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr>
+              <th scope="row">—</th>
+              <td>No data yet</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details>
+        <summary>Raw BLE Event Log</summary>
+        <div class="log-box" id="logBox"></div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const DATA_SVC_UUID  = '19b20000-e8f2-537e-4f6c-d104768a1214';
+    const DATA_CTRL_UUID = '19b20001-e8f2-537e-4f6c-d104768a1214';
+    const DATA_TX_UUID   = '19b20002-e8f2-537e-4f6c-d104768a1214';
+    const DATA_STAT_UUID = '19b20003-e8f2-537e-4f6c-d104768a1214';
+
+    const CMD = {
+      GET:       0x01,
+      GET_CLEAR: 0x02,
+      LATEST:    0x03,
+      CLEAR:     0x04,
+      SAMPLE:    0x05,
+      STATUS:    0x06,
+    };
+
+    const METRICS = [
+      { key: 'dist',  title: 'Distance',        unit: 'mm',     colorVar: 'var(--brand)'  },
+      { key: 'moist', title: 'Soil Moisture',   unit: 'raw',    colorVar: 'var(--ok)'     },
+      { key: 'vbat',  title: 'Battery Voltage', unit: 'mV',     colorVar: 'var(--warn)'   },
+      { key: 'rain',  title: 'Rainfall',        unit: '0.1 mm', colorVar: 'var(--violet)' },
+    ];
+
+    const decoder = new TextDecoder('utf-8');
+    let device = null;
+    let ctrlChar = null;
+    let txChar = null;
+    let statChar = null;
+    let records = [];
+    let rxRenderQueued = false;
+    let selectedIndex = -1;
+    let appendMode = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    const ui = {
+      btWarn: $('btWarn'),
+      connDot: $('connDot'),
+      connText: $('connText'),
+      btnConnect: $('btnConnect'),
+      btnDisconnect: $('btnDisconnect'),
+      btnGet: $('btnGet'),
+      btnGetClear: $('btnGetClear'),
+      btnLatest: $('btnLatest'),
+      btnSample: $('btnSample'),
+      btnStatus: $('btnStatus'),
+      btnClearBoard: $('btnClearBoard'),
+      btnCsv: $('btnCsv'),
+      btnClearView: $('btnClearView'),
+      stFw: $('stFw'),
+      stSlot: $('stSlot'),
+      stSrc: $('stSrc'),
+      stStored: $('stStored'),
+      stSeq: $('stSeq'),
+      stInt: $('stInt'),
+      rxCountPill: $('rxCountPill'),
+      progLabel: $('progLabel'),
+      progPct: $('progPct'),
+      progBar: $('progBar'),
+      chartsGrid: $('chartsGrid'),
+      recordsBody: $('recordsBody'),
+      logBox: $('logBox'),
+    };
+
+    function log(msg) {
+      const ts = new Date().toLocaleTimeString();
+      ui.logBox.textContent += `[${ts}] ${msg}\n`;
+      ui.logBox.scrollTop = ui.logBox.scrollHeight;
+    }
+
+    function setProgress(pct, label, rightText = '') {
+      ui.progBar.value = Math.max(0, Math.min(100, pct));
+      ui.progLabel.textContent = label;
+      ui.progPct.textContent = rightText;
+    }
+
+    function setConnectedUi(connected, name = '') {
+      ui.connDot.className = 'dot' + (connected ? ' connected' : '');
+      ui.connText.textContent = connected ? `Connected: ${name || 'SatWB'}` : 'Disconnected';
+      ui.btnConnect.classList.toggle('hidden', connected);
+      ui.btnDisconnect.classList.toggle('hidden', !connected);
+      for (const btn of [ui.btnGet, ui.btnGetClear, ui.btnLatest, ui.btnSample, ui.btnStatus, ui.btnClearBoard]) {
+        btn.disabled = !connected;
+      }
+    }
+
+    function updateStatusCards(st) {
+      if (!st || typeof st !== 'object') return;
+      if (st.fw !== undefined) ui.stFw.textContent = st.fw;
+      if (st.slot !== undefined) ui.stSlot.textContent = `Slot ${st.slot}`;
+      if (st.src !== undefined) {
+        ui.stSrc.textContent = st.src;
+        ui.stSrc.className = 'stat-val ' + (st.src === 'FRAM' ? 'src-fram' : 'src-ram');
+      }
+      if (st.stored !== undefined) {
+        ui.stStored.textContent = st.cap !== undefined ? `${st.stored} / ${st.cap}` : String(st.stored);
+      }
+      if (st.seq !== undefined) ui.stSeq.textContent = `#${st.seq}`;
+      if (st.int_s !== undefined) ui.stInt.textContent = `${st.int_s} s`;
+    }
+
+    function buildChartSvg(metric, data) {
+      const W = 420;
+      const H = 185;
+      const padL = 48;
+      const padR = 14;
+      const padT = 14;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const vals = data.map((r) => r[metric.key]);
+      let minV = Math.min(...vals);
+      let maxV = Math.max(...vals);
+      if (minV === maxV) {
+        const pad = Math.max(10, Math.round(Math.abs(minV) * 0.05) || 10);
+        minV -= pad;
+        maxV += pad;
+      } else {
+        const margin = (maxV - minV) * 0.1;
+        minV = Math.floor(minV - margin);
+        maxV = Math.ceil(maxV + margin);
+      }
+      const span = maxV - minV || 1;
+
+      const xFor = (idx) => data.length === 1
+        ? padL + plotW / 2
+        : padL + (idx / (data.length - 1)) * plotW;
+      const yFor = (v) => padT + (1 - (v - minV) / span) * plotH;
+
+      const pts = data.map((r, idx) => ({
+        x: xFor(idx),
+        y: yFor(r[metric.key]),
+        v: r[metric.key],
+        idx,
+        recNum: r.i,
+      }));
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaPath = pts.length > 1
+        ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`
+        : '';
+
+      const gridLines = [];
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const frac = t / ticks;
+        const y = padT + frac * plotH;
+        const val = Math.round(maxV - frac * span);
+        gridLines.push(
+          `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1"/>` +
+          `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10">${val}</text>`
+        );
+      }
+
+      const xLabels = [];
+      const labelCount = Math.min(5, data.length);
+      for (let k = 0; k < labelCount; k++) {
+        const idx = labelCount === 1 ? 0 : Math.round((k / (labelCount - 1)) * (data.length - 1));
+        const p = pts[idx];
+        xLabels.push(
+          `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="10">#${p.recNum}</text>`
+        );
+      }
+
+      const gradId = `grad-${metric.key}`;
+      const showDots = pts.length <= 45;
+      const dots = pts.map((p) => {
+        const isSel = p.idx === selectedIndex;
+        if (!showDots && !isSel) return '';
+        const r = isSel ? 5.5 : 3.2;
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${metric.colorVar}" stroke="var(--surface)" stroke-width="1.5" data-idx="${p.idx}"/>`;
+      }).join('');
+
+      const hitTargets = pts.map((p) =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent" data-idx="${p.idx}" style="cursor:pointer"><title>#${p.recNum}: ${p.v} ${metric.unit}</title></circle>`
+      ).join('');
+
+      const guide = selectedIndex >= 0 && selectedIndex < pts.length
+        ? `<line x1="${pts[selectedIndex].x.toFixed(1)}" y1="${padT}" x2="${pts[selectedIndex].x.toFixed(1)}" y2="${padT + plotH}" stroke="${metric.colorVar}" stroke-opacity="0.45" stroke-width="1.5"/>`
+        : '';
+
+      return `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric.title} line chart">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${metric.colorVar}" stop-opacity="0.26"/>
+              <stop offset="100%" stop-color="${metric.colorVar}" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          ${gridLines.join('')}
+          ${xLabels.join('')}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})"/>` : ''}
+          ${guide}
+          ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="${metric.colorVar}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+          ${dots}
+          ${hitTargets}
+        </svg>
+      `;
+    }
+
+    function renderCharts() {
+      const count = records.length;
+      ui.rxCountPill.textContent = `${count} plotted`;
+      ui.btnCsv.disabled = count === 0;
+      ui.btnClearView.disabled = count === 0;
+
+      if (selectedIndex >= count) selectedIndex = count - 1;
+
+      ui.chartsGrid.innerHTML = METRICS.map((m) => {
+        if (count === 0) {
+          return `
+            <article class="chart-card">
+              <div class="chart-top">
+                <div class="chart-title"><span class="swatch" style="background:${m.colorVar}"></span>${m.title}</div>
+                <div class="chart-latest">—</div>
+              </div>
+              <div class="chart-empty">Tap <strong>Fetch All (GET)</strong> to plot ${m.title.toLowerCase()}</div>
+            </article>
+          `;
+        }
+
+        const vals = records.map((r) => r[m.key]);
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+        const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        const focusIdx = selectedIndex >= 0 ? selectedIndex : count - 1;
+        const focusRec = records[focusIdx];
+        const focusLabel = selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest';
+
+        return `
+          <article class="chart-card">
+            <div class="chart-top">
+              <div class="chart-title"><span class="swatch" style="background:${m.colorVar}"></span>${m.title}</div>
+              <div class="chart-latest" style="color:${m.colorVar}">${focusRec[m.key]} <small style="font-size:0.72em;color:var(--muted)">${m.unit}</small></div>
+            </div>
+            <div class="chart-sub">
+              <span>${focusLabel}</span>
+              <span>Min ${minV} · Avg ${avgV} · Max ${maxV}</span>
+            </div>
+            ${buildChartSvg(m, records)}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTable() {
+      if (records.length === 0) {
+        ui.recordsBody.innerHTML = '<tr><th scope="row">—</th><td>No data yet</td><td>—</td><td>—</td><td>—</td></tr>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const r of records) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = `#${r.i}`;
+        tr.appendChild(th);
+
+        for (const val of [r.dist, r.moist, r.vbat, r.rain]) {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.appendChild(td);
+        }
+        frag.appendChild(tr);
+      }
+      ui.recordsBody.replaceChildren(frag);
+    }
+
+    function scheduleRender() {
+      if (rxRenderQueued) return;
+      rxRenderQueued = true;
+      requestAnimationFrame(() => {
+        rxRenderQueued = false;
+        renderCharts();
+        renderTable();
+      });
+    }
+
+    ui.chartsGrid.addEventListener('click', (ev) => {
+      const target = ev.target.closest('[data-idx]');
+      if (!target) return;
+      const idx = Number(target.getAttribute('data-idx'));
+      if (Number.isInteger(idx) && idx >= 0 && idx < records.length) {
+        selectedIndex = (selectedIndex === idx) ? -1 : idx;
+        renderCharts();
+      }
+    });
+
+    function onTxNotification(ev) {
+      const raw = decoder.decode(ev.target.value).replace(/\0/g, '').trim();
+      if (!raw) return;
+      log(`RX DATA: ${raw}`);
+
+      let msg;
+      try {
+        msg = JSON.parse(raw);
+      } catch (err) {
+        log(`WARN: Non-JSON or truncated packet (${raw.length} B): ${err.message}`);
+        return;
+      }
+
+      if (msg.t === 'rec') {
+        records.push({
+          i: appendMode ? (records.length + 1) : (Number(msg.i) || (records.length + 1)),
+          n: Number(msg.n) || 0,
+          dist: Number(msg.dist) || 0,
+          moist: Number(msg.moist) || 0,
+          vbat: Number(msg.vbat) || 0,
+          rain: Number(msg.rain) || 0,
+        });
+        const total = appendMode ? records.length : (Number(msg.n) || records.length);
+        const pct = total > 0 ? Math.round((records.length / total) * 100) : 100;
+        setProgress(pct, `Receiving records from board...`, `${records.length} / ${total}`);
+        scheduleRender();
+      } else if (msg.t === 'end') {
+        const sent = Number(msg.sent) || 0;
+        const src = msg.src || 'FRAM';
+        const clearedNote = msg.cleared ? ' (storage cleared)' : '';
+        setProgress(100, `Done: received ${sent} record(s) from ${src}${clearedNote}`, `${sent} rec`);
+        updateStatusCards({ stored: msg.stored, src: msg.src });
+        scheduleRender();
+      } else if (msg.t === 'ack') {
+        setProgress(100, `Command ${msg.cmd}: ${msg.ok ? 'OK' : 'Busy/Failed'}`, `${msg.stored} stored`);
+        updateStatusCards({ stored: msg.stored, src: msg.src });
+      }
+    }
+
+    function onStatusNotification(ev) {
+      const raw = decoder.decode(ev.target.value).replace(/\0/g, '').trim();
+      if (!raw) return;
+      log(`RX STAT: ${raw}`);
+      try {
+        updateStatusCards(JSON.parse(raw));
+      } catch (_) {}
+    }
+
+    async function sendCmd(opcode, label, resetPlot = false) {
+      if (!ctrlChar) return;
+      appendMode = !resetPlot;
+      if (resetPlot) {
+        records = [];
+        selectedIndex = -1;
+        scheduleRender();
+      }
+      setProgress(0, `Sending ${label}...`, '');
+      log(`TX CTRL: ${label} (0x0${opcode})`);
+      const payload = new Uint8Array([opcode]);
+      try {
+        if (typeof ctrlChar.writeValueWithResponse === 'function') {
+          await ctrlChar.writeValueWithResponse(payload);
+        } else {
+          await ctrlChar.writeValue(payload);
+        }
+      } catch (err) {
+        log(`ERROR sending ${label}: ${err.message}`);
+        setProgress(0, `Failed to send ${label}: ${err.message}`);
+      }
+    }
+
+    async function connectBle() {
+      if (!navigator.bluetooth) {
+        ui.btWarn.classList.remove('hidden');
+        return;
+      }
+      try {
+        setProgress(0, 'Scanning for SatWB-NeedA / SatWB-NeedB...');
+        ui.connDot.className = 'dot busy';
+        ui.connText.textContent = 'Connecting...';
+
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'SatWB' }, { services: [DATA_SVC_UUID] }],
+          optionalServices: [DATA_SVC_UUID],
+        });
+        device.addEventListener('gattserverdisconnected', () => {
+          log('Device disconnected');
+          ctrlChar = txChar = statChar = null;
+          setConnectedUi(false);
+          setProgress(0, 'Disconnected from board.');
+        });
+
+        log(`Connecting to ${device.name || 'SatWB'}...`);
+        const server = await device.gatt.connect();
+        const svc = await server.getPrimaryService(DATA_SVC_UUID);
+        ctrlChar = await svc.getCharacteristic(DATA_CTRL_UUID);
+        txChar   = await svc.getCharacteristic(DATA_TX_UUID);
+        statChar = await svc.getCharacteristic(DATA_STAT_UUID);
+
+        txChar.addEventListener('characteristicvaluechanged', onTxNotification);
+        await txChar.startNotifications();
+
+        statChar.addEventListener('characteristicvaluechanged', onStatusNotification);
+        await statChar.startNotifications();
+
+        const rawStat = await statChar.readValue();
+        const statStr = decoder.decode(rawStat).replace(/\0/g, '').trim();
+        log(`INITIAL STAT: ${statStr}`);
+        try {
+          updateStatusCards(JSON.parse(statStr));
+        } catch (_) {}
+
+        setConnectedUi(true, device.name || 'SatWB');
+        setProgress(0, 'Connected! Tap Fetch All (GET) to load stored records into the charts.');
+      } catch (err) {
+        log(`Connect cancelled/failed: ${err.message}`);
+        setConnectedUi(false);
+        setProgress(0, `Connection failed: ${err.message}`);
+      }
+    }
+
+    function exportCsv() {
+      if (records.length === 0) return;
+      const lines = ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm'];
+      for (const r of records) {
+        lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain}`);
+      }
+      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      a.href = url;
+      a.download = `satwb_telemetry_${stamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    ui.btnConnect.addEventListener('click', connectBle);
+    ui.btnDisconnect.addEventListener('click', () => {
+      if (device && device.gatt && device.gatt.connected) {
+        device.gatt.disconnect();
+      }
+    });
+    ui.btnGet.addEventListener('click', () => sendCmd(CMD.GET, 'GET', true));
+    ui.btnGetClear.addEventListener('click', () => sendCmd(CMD.GET_CLEAR, 'GET_CLEAR', true));
+    ui.btnLatest.addEventListener('click', () => sendCmd(CMD.LATEST, 'LATEST', false));
+    ui.btnSample.addEventListener('click', () => sendCmd(CMD.SAMPLE, 'SAMPLE', false));
+    ui.btnStatus.addEventListener('click', () => sendCmd(CMD.STATUS, 'STATUS', false));
+    ui.btnClearBoard.addEventListener('click', () => sendCmd(CMD.CLEAR, 'CLEAR', false));
+    ui.btnCsv.addEventListener('click', exportCsv);
+    ui.btnClearView.addEventListener('click', () => {
+      records = [];
+      selectedIndex = -1;
+      renderCharts();
+      renderTable();
+      setProgress(0, 'Cleared local chart view (board storage untouched).');
+    });
+
+    if (!navigator.bluetooth) {
+      ui.btWarn.classList.remove('hidden');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderCharts();
+  </script>
+</body>
+</html>
