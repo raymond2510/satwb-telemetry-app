@@ -300,7 +300,7 @@
 
     .charts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 12px;
     }
 
@@ -421,7 +421,7 @@
       font-variant-numeric: tabular-nums;
       --label-1: "Record #";
       --label-2: "RSSI (dBm)";
-      --label-3: "Quality / Energy (%)";
+      --label-3: "Link Quality (%)";
       --label-4: "Supply (mV)";
       --label-5: "Mode / Pkts";
     }
@@ -633,7 +633,7 @@
               <tr>
                 <th scope="col">Record #</th>
                 <th scope="col" id="thCol2">RSSI (dBm)</th>
-                <th scope="col" id="thCol3">Quality / Energy (%)</th>
+                <th scope="col" id="thCol3">Link Quality (%)</th>
                 <th scope="col" id="thCol4">Supply (mV)</th>
                 <th scope="col" id="thCol5">Mode / Pkts</th>
               </tr>
@@ -750,9 +750,10 @@
     const IMAGE_MAGIC = 0x57423535; // "WB55"
 
     const RF_METRICS = [
-      { key: 'rssi', title: 'Signal Strength (RSSI)',       unit: 'dBm', colorVar: 'var(--brand)' },
-      { key: 'qual', title: 'Channel Energy / Link Quality', unit: '%',   colorVar: 'var(--ok)'    },
-      { key: 'vdd',  title: 'Supply Voltage (VDD)',         unit: 'mV',  colorVar: 'var(--warn)'  },
+      { key: 'rssi', title: 'Signal Strength (RSSI)', unit: 'dBm',  colorVar: 'var(--brand)'  },
+      { key: 'qual', title: 'Link Quality',           unit: '%',    colorVar: 'var(--ok)'     },
+      { key: 'vdd',  title: 'Supply Voltage (VDD)',   unit: 'mV',   colorVar: 'var(--warn)'   },
+      { key: 'pkts', title: 'Packets Heard (300 ms)', unit: 'pkts', colorVar: 'var(--violet)' },
     ];
 
     const LEGACY_METRICS = [
@@ -922,7 +923,7 @@
       }
       if (st.src !== undefined) {
         ui.stSrc.textContent = st.src;
-        ui.stSrc.className = 'stat-val ' + (st.src === 'FRAM' ? 'src-fram' : 'src-ram');
+        ui.stSrc.className = 'stat-val ' + ((st.src === 'FRAM' || st.src === 'FLASH') ? 'src-fram' : 'src-ram');
       }
       if (st.stored !== undefined) {
         ui.stStored.textContent = st.cap !== undefined ? `${st.stored} / ${st.cap}` : String(st.stored);
@@ -977,11 +978,11 @@
         ui.recordsTable.style.setProperty('--label-5', '"Rainfall (0.1 mm)"');
       } else {
         ui.thCol2.textContent = 'RSSI (dBm)';
-        ui.thCol3.textContent = 'Quality / Energy (%)';
+        ui.thCol3.textContent = 'Link Quality (%)';
         ui.thCol4.textContent = 'Supply (mV)';
         ui.thCol5.textContent = 'Mode / Pkts';
         ui.recordsTable.style.setProperty('--label-2', '"RSSI (dBm)"');
-        ui.recordsTable.style.setProperty('--label-3', '"Quality / Energy (%)"');
+        ui.recordsTable.style.setProperty('--label-3', '"Link Quality (%)"');
         ui.recordsTable.style.setProperty('--label-4', '"Supply (mV)"');
         ui.recordsTable.style.setProperty('--label-5', '"Mode / Pkts"');
       }
@@ -1004,6 +1005,9 @@
       if (metric.key === 'qual') {
         minV = 0;
         maxV = 100;
+      } else if (metric.key === 'pkts') {
+        minV = 0;
+        maxV = Math.max(4, Math.ceil(maxV * 1.15));
       } else if (minV === maxV) {
         const pad = metric.key === 'rssi' ? 10 : Math.max(10, Math.round(Math.abs(minV) * 0.03) || 10);
         minV -= pad;
@@ -1660,7 +1664,7 @@
       if (records.length === 0) return;
       const lines = legacyMode
         ? ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm']
-        : ['record_index,rssi_dbm,quality_or_energy_pct,supply_mv,mode,packets_heard'];
+        : ['record_index,rssi_dbm,link_quality_pct,supply_mv,mode,packets_heard'];
 
       for (const r of records) {
         if (legacyMode) {
