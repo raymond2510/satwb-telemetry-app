@@ -1,7 +1,7 @@
 {
-  "name": "SatWB BLE Telemetry Charts",
-  "short_name": "SatWB Data",
-  "description": "Receive STM32WB55RG FRAM sensor records over Web Bluetooth and visualize them as line charts.",
+  "name": "SatWB BLE Telemetry & OTA",
+  "short_name": "SatWB App",
+  "description": "STM32WB55RG real RF/VDD line charts and Dual-Slot BLE OTA firmware updater.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",

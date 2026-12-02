@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0f172a">
-  <title>SatWB BLE Telemetry Charts</title>
+  <title>SatWB BLE Telemetry &amp; OTA</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <style>
@@ -89,7 +89,7 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding: 16px 14px 40px;
+      padding: 16px 14px 44px;
     }
 
     .app {
@@ -143,6 +143,32 @@
     .dot.connected { background: var(--ok); }
     .dot.busy { background: var(--warn); }
 
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      border-radius: 9px;
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -174,9 +200,9 @@
       border: 1px solid var(--border);
     }
 
-    .banner.warn {
-      border-color: var(--warn);
-    }
+    .banner.warn { border-color: var(--warn); }
+    .banner.ok { border-color: var(--ok); }
+    .banner.danger { border-color: var(--danger); }
 
     .btn-row {
       display: flex;
@@ -249,6 +275,7 @@
 
     .src-fram { color: var(--ok); }
     .src-ram { color: var(--warn); }
+    .accent-brand { color: var(--brand); }
 
     .progress-wrap {
       display: flex;
@@ -273,7 +300,7 @@
 
     .charts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 12px;
     }
 
@@ -327,13 +354,13 @@
 
     .chart-svg {
       width: 100%;
-      height: 185px;
+      height: 190px;
       display: block;
       touch-action: pan-y;
     }
 
     .chart-empty {
-      height: 185px;
+      height: 190px;
       display: grid;
       place-items: center;
       color: var(--muted);
@@ -342,6 +369,38 @@
       border-radius: 10px;
       text-align: center;
       padding: 12px;
+    }
+
+    /* OTA Upload Controls */
+    .file-drop {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+
+    .file-drop input[type="file"] {
+      width: 100%;
+      font: inherit;
+      font-size: 0.84rem;
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.84rem;
+      align-items: center;
+    }
+
+    .radio-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
     }
 
     /* Accessible responsive table (Modern Web Guidance) */
@@ -361,10 +420,10 @@
       font-size: 0.84rem;
       font-variant-numeric: tabular-nums;
       --label-1: "Record #";
-      --label-2: "Distance (mm)";
-      --label-3: "Moisture";
-      --label-4: "Battery (mV)";
-      --label-5: "Rainfall (0.1 mm)";
+      --label-2: "RSSI (dBm)";
+      --label-3: "Quality / Energy (%)";
+      --label-4: "Supply (mV)";
+      --label-5: "Mode / Pkts";
     }
 
     caption {
@@ -452,7 +511,7 @@
       font-size: 0.75rem;
       padding: 10px;
       border-radius: 10px;
-      max-height: 200px;
+      max-height: 220px;
       overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-word;
@@ -465,8 +524,8 @@
   <main class="app">
     <header>
       <div class="title-wrap">
-        <h1>SatWB BLE Telemetry</h1>
-        <p>STM32WB55RG on-demand FRAM / RAM line charts</p>
+        <h1>SatWB Telemetry &amp; BLE OTA</h1>
+        <p>STM32WB55RG real RF/VDD charts &amp; Dual-Slot firmware updates</p>
       </div>
       <div class="pill" id="connPill" aria-live="polite">
         <span class="dot" id="connDot"></span>
@@ -480,7 +539,7 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>1. Connection &amp; Node Status</h2>
+        <h2>Board Connection &amp; Status</h2>
         <div class="btn-row">
           <button id="btnConnect" class="primary">Connect SatWB</button>
           <button id="btnDisconnect" class="danger hidden">Disconnect</button>
@@ -493,7 +552,7 @@
           <div class="stat-val" id="stFw">—</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Slot</div>
+          <div class="stat-label">Active / Next Slot</div>
           <div class="stat-val" id="stSlot">—</div>
         </div>
         <div class="stat">
@@ -515,81 +574,160 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>2. Trigger Transmission from Board</h2>
-        <span class="pill" id="rxCountPill">0 plotted</span>
-      </div>
+    <div class="tabs" role="tablist" aria-label="Workspace mode">
+      <button id="tabTelemetry" class="tab-btn" role="tab" aria-selected="true" aria-controls="panelTelemetry">
+        Telemetry Charts
+      </button>
+      <button id="tabOta" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelOta">
+        Firmware Update (OTA)
+      </button>
+    </div>
 
-      <div class="btn-row">
-        <button id="btnGet" class="ok" disabled>Fetch All (GET)</button>
-        <button id="btnGetClear" class="primary" disabled>Fetch &amp; Clear</button>
-        <button id="btnLatest" disabled>Fetch Latest</button>
-        <button id="btnSample" disabled>Force Sample</button>
-        <button id="btnStatus" disabled>Refresh Status</button>
-        <button id="btnClearBoard" class="danger" disabled>Clear Board Storage</button>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-meta">
-          <span id="progLabel">Connect to SatWB-NeedA or SatWB-NeedB, then tap Fetch All.</span>
-          <span id="progPct"></span>
+    <!-- ==================== TAB 1: TELEMETRY CHARTS ==================== -->
+    <div id="panelTelemetry" role="tabpanel" aria-labelledby="tabTelemetry" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <div class="card-head">
+          <h2>Trigger Telemetry Transfer</h2>
+          <span class="pill" id="rxCountPill">0 plotted</span>
         </div>
-        <progress id="progBar" value="0" max="100"></progress>
-      </div>
-    </section>
 
-    <section aria-label="Sensor line charts">
-      <div class="charts-grid" id="chartsGrid"></div>
-    </section>
+        <div class="banner warn hidden" id="noTelemetryWarn">
+          Connected board does not expose Telemetry Service (<code>19B20000</code>). Switch to <strong>Firmware Update (OTA)</strong> to upgrade to <code>v4.0.0-RF</code>.
+        </div>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>3. Received Records</h2>
         <div class="btn-row">
-          <button id="btnCsv" disabled>Export CSV</button>
-          <button id="btnClearView" disabled>Clear Chart</button>
+          <button id="btnGet" class="ok" disabled>Fetch All (GET)</button>
+          <button id="btnGetClear" class="primary" disabled>Fetch &amp; Clear</button>
+          <button id="btnLatest" disabled>Fetch Latest</button>
+          <button id="btnSample" disabled>Force Sample</button>
+          <button id="btnStatus" disabled>Refresh Status</button>
+          <button id="btnClearBoard" class="danger" disabled>Clear Storage</button>
         </div>
-      </div>
 
-      <div tabindex="0" role="region" aria-labelledby="records-table-caption" class="table-wrapper">
-        <table>
-          <caption id="records-table-caption">Chronological sensor records received from STM32WB55RG</caption>
-          <thead>
-            <tr>
-              <th scope="col">Record #</th>
-              <th scope="col">Distance (mm)</th>
-              <th scope="col">Moisture</th>
-              <th scope="col">Battery (mV)</th>
-              <th scope="col">Rainfall (0.1 mm)</th>
-            </tr>
-          </thead>
-          <tbody id="recordsBody">
-            <tr>
-              <th scope="row">—</th>
-              <td>No data yet</td>
-              <td>—</td>
-              <td>—</td>
-              <td>—</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progLabel">Connect to SatWB-NeedA or SatWB-NeedB, then tap Fetch All.</span>
+            <span id="progPct"></span>
+          </div>
+          <progress id="progBar" value="0" max="100"></progress>
+        </div>
+      </section>
 
+      <section aria-label="Telemetry line charts">
+        <div class="charts-grid" id="chartsGrid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Received Records</h2>
+          <div class="btn-row">
+            <button id="btnCsv" disabled>Export CSV</button>
+            <button id="btnClearView" disabled>Clear Chart</button>
+          </div>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="records-table-caption" class="table-wrapper">
+          <table id="recordsTable">
+            <caption id="records-table-caption">Chronological telemetry records received from STM32WB55RG</caption>
+            <thead>
+              <tr>
+                <th scope="col">Record #</th>
+                <th scope="col" id="thCol2">RSSI (dBm)</th>
+                <th scope="col" id="thCol3">Quality / Energy (%)</th>
+                <th scope="col" id="thCol4">Supply (mV)</th>
+                <th scope="col" id="thCol5">Mode / Pkts</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr>
+                <th scope="row">—</th>
+                <td>No data yet</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: DUAL-SLOT BLE OTA ==================== -->
+    <div id="panelOta" role="tabpanel" aria-labelledby="tabOta" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <div class="card-head">
+          <h2>Dual-Slot Direct-XIP Firmware Update</h2>
+          <span class="pill accent-brand" id="otaTargetPill">Target Slot: —</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-label">Boot State</div>
+            <div class="stat-val" id="otaState">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Inactive Target</div>
+            <div class="stat-val accent-brand" id="otaTarget">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Other Slot FW</div>
+            <div class="stat-val" id="otaOther">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Switches / Rollbacks</div>
+            <div class="stat-val" id="otaCounters">—</div>
+          </div>
+        </div>
+
+        <div class="file-drop">
+          <label for="otaFileInput"><strong>Select packed <code>*_SlotA.bin</code> / <code>*_SlotB.bin</code></strong> (you can select both files at once and the page auto-picks the right slot):</label>
+          <input type="file" id="otaFileInput" accept=".bin" multiple>
+          <div id="otaFileInfo" class="banner">No firmware file selected yet.</div>
+        </div>
+
+        <div class="radio-row">
+          <span><strong>Chunk Size:</strong></span>
+          <label><input type="radio" name="chunkMode" value="96" checked> Fast (96 B, auto-fallback to 20 B)</label>
+          <label><input type="radio" name="chunkMode" value="20"> Safe (20 B)</label>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnFlashOta" class="primary" disabled>Upload &amp; Reboot to Inactive Slot</button>
+          <button id="btnAbortOta" class="danger hidden">Abort OTA</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="otaProgLabel">Connect to board and pick a matching Slot A/B .bin file.</span>
+            <span id="otaProgPct"></span>
+          </div>
+          <progress id="otaProgBar" value="0" max="100"></progress>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
       <details>
-        <summary>Raw BLE Event Log</summary>
+        <summary>Raw BLE Event &amp; OTA Log</summary>
         <div class="log-box" id="logBox"></div>
       </details>
     </section>
   </main>
 
   <script>
+    // Telemetry GATT Service (19B2...)
     const DATA_SVC_UUID  = '19b20000-e8f2-537e-4f6c-d104768a1214';
     const DATA_CTRL_UUID = '19b20001-e8f2-537e-4f6c-d104768a1214';
     const DATA_TX_UUID   = '19b20002-e8f2-537e-4f6c-d104768a1214';
     const DATA_STAT_UUID = '19b20003-e8f2-537e-4f6c-d104768a1214';
 
-    const CMD = {
+    // Custom Dual-Slot Auto-Slot OTA Service (19B1...)
+    const OTA_SVC_UUID   = '19b10000-e8f2-537e-4f6c-d104768a1214';
+    const OTA_CTRL_UUID  = '19b10001-e8f2-537e-4f6c-d104768a1214';
+    const OTA_DATA_UUID  = '19b10002-e8f2-537e-4f6c-d104768a1214';
+    const OTA_STAT_UUID  = '19b10003-e8f2-537e-4f6c-d104768a1214';
+
+    const DATA_CMD = {
       GET:       0x01,
       GET_CLEAR: 0x02,
       LATEST:    0x03,
@@ -598,7 +736,26 @@
       STATUS:    0x06,
     };
 
-    const METRICS = [
+    const OTA_CMD = {
+      BEGIN:       0x01,
+      FINISH:      0x02,
+      APPLY:       0x03,
+      ABORT:       0x04,
+      COMMIT_PAGE: 0x05,
+    };
+
+    const OTA_STATUS_OK = 0x00;
+    const PAGE_SIZE = 4096;
+    const MAX_PAGE_RETRIES = 4;
+    const IMAGE_MAGIC = 0x57423535; // "WB55"
+
+    const RF_METRICS = [
+      { key: 'rssi', title: 'Signal Strength (RSSI)',       unit: 'dBm', colorVar: 'var(--brand)' },
+      { key: 'qual', title: 'Channel Energy / Link Quality', unit: '%',   colorVar: 'var(--ok)'    },
+      { key: 'vdd',  title: 'Supply Voltage (VDD)',         unit: 'mV',  colorVar: 'var(--warn)'  },
+    ];
+
+    const LEGACY_METRICS = [
       { key: 'dist',  title: 'Distance',        unit: 'mm',     colorVar: 'var(--brand)'  },
       { key: 'moist', title: 'Soil Moisture',   unit: 'raw',    colorVar: 'var(--ok)'     },
       { key: 'vbat',  title: 'Battery Voltage', unit: 'mV',     colorVar: 'var(--warn)'   },
@@ -607,22 +764,43 @@
 
     const decoder = new TextDecoder('utf-8');
     let device = null;
-    let ctrlChar = null;
-    let txChar = null;
-    let statChar = null;
+    let server = null;
+
+    // Telemetry state
+    let dataCtrlChar = null;
+    let dataTxChar = null;
+    let dataStatChar = null;
     let records = [];
+    let legacyMode = false;
     let rxRenderQueued = false;
     let selectedIndex = -1;
     let appendMode = false;
+
+    // OTA state
+    let otaCtrlChar = null;
+    let otaDataChar = null;
+    let otaStatChar = null;
+    let currentActiveSlot = '';
+    let currentTargetSlot = '';
+    let otaBusy = false;
+    let otaAbortRequested = false;
+    let ackQueue = [];
+    let ackWaiters = [];
+    let loadedBins = []; // Array of { name, bytes, slotName, label, valid, error }
 
     const $ = (id) => document.getElementById(id);
 
     const ui = {
       btWarn: $('btWarn'),
+      noTelemetryWarn: $('noTelemetryWarn'),
       connDot: $('connDot'),
       connText: $('connText'),
       btnConnect: $('btnConnect'),
       btnDisconnect: $('btnDisconnect'),
+      tabTelemetry: $('tabTelemetry'),
+      tabOta: $('tabOta'),
+      panelTelemetry: $('panelTelemetry'),
+      panelOta: $('panelOta'),
       btnGet: $('btnGet'),
       btnGetClear: $('btnGetClear'),
       btnLatest: $('btnLatest'),
@@ -642,9 +820,49 @@
       progPct: $('progPct'),
       progBar: $('progBar'),
       chartsGrid: $('chartsGrid'),
+      recordsTable: $('recordsTable'),
+      thCol2: $('thCol2'),
+      thCol3: $('thCol3'),
+      thCol4: $('thCol4'),
+      thCol5: $('thCol5'),
       recordsBody: $('recordsBody'),
+      otaTargetPill: $('otaTargetPill'),
+      otaState: $('otaState'),
+      otaTarget: $('otaTarget'),
+      otaOther: $('otaOther'),
+      otaCounters: $('otaCounters'),
+      otaFileInput: $('otaFileInput'),
+      otaFileInfo: $('otaFileInfo'),
+      btnFlashOta: $('btnFlashOta'),
+      btnAbortOta: $('btnAbortOta'),
+      otaProgLabel: $('otaProgLabel'),
+      otaProgPct: $('otaProgPct'),
+      otaProgBar: $('otaProgBar'),
       logBox: $('logBox'),
     };
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // Standard IEEE 802.3 CRC-32 matching DualSlot.h and pack_slot_image.py
+    const CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
 
     function log(msg) {
       const ts = new Date().toLocaleTimeString();
@@ -652,26 +870,56 @@
       ui.logBox.scrollTop = ui.logBox.scrollHeight;
     }
 
+    function switchTab(tabName) {
+      const isTel = tabName === 'telemetry';
+      ui.tabTelemetry.setAttribute('aria-selected', isTel ? 'true' : 'false');
+      ui.tabOta.setAttribute('aria-selected', isTel ? 'false' : 'true');
+      ui.panelTelemetry.classList.toggle('hidden', !isTel);
+      ui.panelOta.classList.toggle('hidden', isTel);
+    }
+
+    ui.tabTelemetry.addEventListener('click', () => switchTab('telemetry'));
+    ui.tabOta.addEventListener('click', () => switchTab('ota'));
+
     function setProgress(pct, label, rightText = '') {
       ui.progBar.value = Math.max(0, Math.min(100, pct));
       ui.progLabel.textContent = label;
       ui.progPct.textContent = rightText;
     }
 
-    function setConnectedUi(connected, name = '') {
-      ui.connDot.className = 'dot' + (connected ? ' connected' : '');
-      ui.connText.textContent = connected ? `Connected: ${name || 'SatWB'}` : 'Disconnected';
+    function setOtaProgress(pct, label, rightText = '') {
+      ui.otaProgBar.value = Math.max(0, Math.min(100, pct));
+      ui.otaProgLabel.textContent = label;
+      ui.otaProgPct.textContent = rightText;
+    }
+
+    function refreshControlsState() {
+      const connected = !!(server && server.connected);
+      const canTelemetry = connected && !!dataCtrlChar && !otaBusy;
+      ui.connDot.className = 'dot' + (otaBusy ? ' busy' : (connected ? ' connected' : ''));
       ui.btnConnect.classList.toggle('hidden', connected);
       ui.btnDisconnect.classList.toggle('hidden', !connected);
+      ui.btnDisconnect.disabled = otaBusy;
+      ui.noTelemetryWarn.classList.toggle('hidden', !connected || !!dataCtrlChar);
+
       for (const btn of [ui.btnGet, ui.btnGetClear, ui.btnLatest, ui.btnSample, ui.btnStatus, ui.btnClearBoard]) {
-        btn.disabled = !connected;
+        btn.disabled = !canTelemetry;
       }
+
+      const matched = findMatchingFirmware();
+      ui.btnFlashOta.disabled = !(connected && !!otaCtrlChar && !!currentTargetSlot && !!matched && !otaBusy);
+      ui.btnAbortOta.classList.toggle('hidden', !otaBusy);
+      renderSelectedFileInfo();
     }
 
     function updateStatusCards(st) {
       if (!st || typeof st !== 'object') return;
       if (st.fw !== undefined) ui.stFw.textContent = st.fw;
-      if (st.slot !== undefined) ui.stSlot.textContent = `Slot ${st.slot}`;
+      if (st.slot !== undefined) {
+        currentActiveSlot = st.slot;
+        const nextSlot = currentTargetSlot || (st.slot === 'A' ? 'B' : 'A');
+        ui.stSlot.textContent = `Slot ${st.slot} → ${nextSlot}`;
+      }
       if (st.src !== undefined) {
         ui.stSrc.textContent = st.src;
         ui.stSrc.className = 'stat-val ' + (st.src === 'FRAM' ? 'src-fram' : 'src-ram');
@@ -683,10 +931,66 @@
       if (st.int_s !== undefined) ui.stInt.textContent = `${st.int_s} s`;
     }
 
+    function parseOtaStatusString(statusStr) {
+      // Format: <label>|SLOT=<A|B>|TARGET=<A|B>|<state>|sw=<N>|rb=<M>|OTHER=<ver>
+      const parts = statusStr.split('|');
+      if (parts.length < 4) return;
+      const fwLabel = parts[0] || '—';
+      const kv = {};
+      for (let i = 1; i < parts.length; i++) {
+        const eq = parts[i].indexOf('=');
+        if (eq > 0) {
+          kv[parts[i].slice(0, eq)] = parts[i].slice(eq + 1);
+        } else if (!kv.STATE) {
+          kv.STATE = parts[i];
+        }
+      }
+      currentActiveSlot = kv.SLOT || currentActiveSlot;
+      currentTargetSlot = kv.TARGET || (currentActiveSlot === 'A' ? 'B' : (currentActiveSlot === 'B' ? 'A' : ''));
+
+      ui.stFw.textContent = fwLabel;
+      if (currentActiveSlot && currentTargetSlot) {
+        ui.stSlot.textContent = `Slot ${currentActiveSlot} → ${currentTargetSlot}`;
+      }
+      ui.otaTargetPill.textContent = `Target Slot: ${currentTargetSlot || '—'}`;
+      ui.otaTarget.textContent = currentTargetSlot ? `Slot ${currentTargetSlot}` : '—';
+      ui.otaState.textContent = kv.STATE || '—';
+      ui.otaOther.textContent = kv.OTHER || '—';
+      ui.otaCounters.textContent = `${kv.sw ?? '0'} / ${kv.rb ?? '0'}`;
+    }
+
+    /* ==================== TELEMETRY CHARTS & TABLE ==================== */
+
+    function activeMetrics() {
+      return legacyMode ? LEGACY_METRICS : RF_METRICS;
+    }
+
+    function updateTableHeaders() {
+      if (legacyMode) {
+        ui.thCol2.textContent = 'Distance (mm)';
+        ui.thCol3.textContent = 'Moisture';
+        ui.thCol4.textContent = 'Battery (mV)';
+        ui.thCol5.textContent = 'Rainfall (0.1 mm)';
+        ui.recordsTable.style.setProperty('--label-2', '"Distance (mm)"');
+        ui.recordsTable.style.setProperty('--label-3', '"Moisture"');
+        ui.recordsTable.style.setProperty('--label-4', '"Battery (mV)"');
+        ui.recordsTable.style.setProperty('--label-5', '"Rainfall (0.1 mm)"');
+      } else {
+        ui.thCol2.textContent = 'RSSI (dBm)';
+        ui.thCol3.textContent = 'Quality / Energy (%)';
+        ui.thCol4.textContent = 'Supply (mV)';
+        ui.thCol5.textContent = 'Mode / Pkts';
+        ui.recordsTable.style.setProperty('--label-2', '"RSSI (dBm)"');
+        ui.recordsTable.style.setProperty('--label-3', '"Quality / Energy (%)"');
+        ui.recordsTable.style.setProperty('--label-4', '"Supply (mV)"');
+        ui.recordsTable.style.setProperty('--label-5', '"Mode / Pkts"');
+      }
+    }
+
     function buildChartSvg(metric, data) {
       const W = 420;
-      const H = 185;
-      const padL = 48;
+      const H = 190;
+      const padL = 50;
       const padR = 14;
       const padT = 14;
       const padB = 26;
@@ -696,12 +1000,16 @@
       const vals = data.map((r) => r[metric.key]);
       let minV = Math.min(...vals);
       let maxV = Math.max(...vals);
-      if (minV === maxV) {
-        const pad = Math.max(10, Math.round(Math.abs(minV) * 0.05) || 10);
+
+      if (metric.key === 'qual') {
+        minV = 0;
+        maxV = 100;
+      } else if (minV === maxV) {
+        const pad = metric.key === 'rssi' ? 10 : Math.max(10, Math.round(Math.abs(minV) * 0.03) || 10);
         minV -= pad;
         maxV += pad;
       } else {
-        const margin = (maxV - minV) * 0.1;
+        const margin = Math.max(2, (maxV - minV) * 0.12);
         minV = Math.floor(minV - margin);
         maxV = Math.ceil(maxV + margin);
       }
@@ -790,8 +1098,9 @@
       ui.btnClearView.disabled = count === 0;
 
       if (selectedIndex >= count) selectedIndex = count - 1;
+      updateTableHeaders();
 
-      ui.chartsGrid.innerHTML = METRICS.map((m) => {
+      ui.chartsGrid.innerHTML = activeMetrics().map((m) => {
         if (count === 0) {
           return `
             <article class="chart-card">
@@ -810,7 +1119,10 @@
         const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
         const focusIdx = selectedIndex >= 0 ? selectedIndex : count - 1;
         const focusRec = records[focusIdx];
-        const focusLabel = selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest';
+        const focusMode = (!legacyMode && focusRec.conn !== undefined)
+          ? (focusRec.conn ? ' · Link' : ` · Scan (${focusRec.pkts} pkts)`)
+          : '';
+        const focusLabel = (selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest') + focusMode;
 
         return `
           <article class="chart-card">
@@ -842,7 +1154,11 @@
         th.textContent = `#${r.i}`;
         tr.appendChild(th);
 
-        for (const val of [r.dist, r.moist, r.vbat, r.rain]) {
+        const cols = legacyMode
+          ? [r.dist, r.moist, r.vbat, r.rain]
+          : [`${r.rssi} dBm`, `${r.qual}%`, `${r.vdd} mV`, r.conn ? 'Link (Conn)' : `Scan (${r.pkts} pkts)`];
+
+        for (const val of cols) {
           const td = document.createElement('td');
           td.textContent = String(val);
           tr.appendChild(td);
@@ -886,17 +1202,32 @@
       }
 
       if (msg.t === 'rec') {
-        records.push({
-          i: appendMode ? (records.length + 1) : (Number(msg.i) || (records.length + 1)),
-          n: Number(msg.n) || 0,
-          dist: Number(msg.dist) || 0,
-          moist: Number(msg.moist) || 0,
-          vbat: Number(msg.vbat) || 0,
-          rain: Number(msg.rain) || 0,
-        });
+        const isLegacy = msg.rssi === undefined && msg.dist !== undefined;
+        if (records.length === 0) {
+          legacyMode = isLegacy;
+        }
+        const idx = appendMode ? (records.length + 1) : (Number(msg.i) || (records.length + 1));
+        if (isLegacy) {
+          records.push({
+            i: idx,
+            dist: Number(msg.dist) || 0,
+            moist: Number(msg.moist) || 0,
+            vbat: Number(msg.vbat) || 0,
+            rain: Number(msg.rain) || 0,
+          });
+        } else {
+          records.push({
+            i: idx,
+            rssi: Number(msg.rssi) || -100,
+            qual: Number(msg.qual) || 0,
+            vdd: Number(msg.vdd) || 0,
+            pkts: Number(msg.pkts) || 0,
+            conn: Number(msg.conn) === 1,
+          });
+        }
         const total = appendMode ? records.length : (Number(msg.n) || records.length);
         const pct = total > 0 ? Math.round((records.length / total) * 100) : 100;
-        setProgress(pct, `Receiving records from board...`, `${records.length} / ${total}`);
+        setProgress(pct, 'Receiving records from board...', `${records.length} / ${total}`);
         scheduleRender();
       } else if (msg.t === 'end') {
         const sent = Number(msg.sent) || 0;
@@ -920,8 +1251,8 @@
       } catch (_) {}
     }
 
-    async function sendCmd(opcode, label, resetPlot = false) {
-      if (!ctrlChar) return;
+    async function sendDataCmd(opcode, label, resetPlot = false) {
+      if (!dataCtrlChar || otaBusy) return;
       appendMode = !resetPlot;
       if (resetPlot) {
         records = [];
@@ -929,19 +1260,307 @@
         scheduleRender();
       }
       setProgress(0, `Sending ${label}...`, '');
-      log(`TX CTRL: ${label} (0x0${opcode})`);
+      log(`TX DATA CTRL: ${label} (0x0${opcode})`);
       const payload = new Uint8Array([opcode]);
       try {
-        if (typeof ctrlChar.writeValueWithResponse === 'function') {
-          await ctrlChar.writeValueWithResponse(payload);
+        if (typeof dataCtrlChar.writeValueWithResponse === 'function') {
+          await dataCtrlChar.writeValueWithResponse(payload);
         } else {
-          await ctrlChar.writeValue(payload);
+          await dataCtrlChar.writeValue(payload);
         }
       } catch (err) {
         log(`ERROR sending ${label}: ${err.message}`);
         setProgress(0, `Failed to send ${label}: ${err.message}`);
       }
     }
+
+    /* ==================== DUAL-SLOT BLE OTA ENGINE ==================== */
+
+    function parseWb55Image(fileName, bytes) {
+      if (bytes.length <= 512) {
+        return { name: fileName, bytes, valid: false, error: 'File too small (<= 512 B)' };
+      }
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const magic = dv.getUint32(0, true);
+      const hdrVer = dv.getUint32(4, true);
+      const imgSize = dv.getUint32(8, true);
+      const expectedCrc = dv.getUint32(12, true);
+      const targetSlot = dv.getUint32(28, true);
+      if (magic !== IMAGE_MAGIC || hdrVer !== 2) {
+        return { name: fileName, bytes, valid: false, error: 'Missing Option 2 WB55 512-byte header' };
+      }
+      if (targetSlot !== 0 && targetSlot !== 1) {
+        return { name: fileName, bytes, valid: false, error: `Invalid target_slot=${targetSlot}` };
+      }
+      if (imgSize === 0 || 512 + imgSize > bytes.length) {
+        return { name: fileName, bytes, valid: false, error: 'Truncated firmware payload' };
+      }
+      const actualCrc = crc32(bytes.subarray(512, 512 + imgSize));
+      if (actualCrc !== expectedCrc) {
+        return { name: fileName, bytes, valid: false, error: 'Header CRC-32 mismatch' };
+      }
+      const label = decoder.decode(bytes.subarray(32, 64)).replace(/\0.*/, '') || fileName;
+      return {
+        name: fileName,
+        bytes,
+        valid: true,
+        slotName: targetSlot === 0 ? 'A' : 'B',
+        label,
+      };
+    }
+
+    function findMatchingFirmware() {
+      if (loadedBins.length === 0) return null;
+      const valid = loadedBins.filter((b) => b.valid);
+      if (valid.length === 0) return null;
+      if (!currentTargetSlot) return valid[0];
+      return valid.find((b) => b.slotName === currentTargetSlot) || null;
+    }
+
+    function renderSelectedFileInfo() {
+      if (loadedBins.length === 0) {
+        ui.otaFileInfo.className = 'banner';
+        ui.otaFileInfo.textContent = 'No firmware file selected yet.';
+        return;
+      }
+
+      const matched = findMatchingFirmware();
+      if (matched && currentTargetSlot) {
+        ui.otaFileInfo.className = 'banner ok';
+        ui.otaFileInfo.textContent =
+          `Ready: ${matched.label} (${matched.name}, ${(matched.bytes.length / 1024).toFixed(1)} KB) → matches inactive Slot ${matched.slotName}.`;
+        return;
+      }
+
+      const valid = loadedBins.filter((b) => b.valid);
+      if (valid.length > 0 && currentTargetSlot) {
+        const haveSlots = valid.map((b) => `Slot ${b.slotName} (${b.label})`).join(', ');
+        ui.otaFileInfo.className = 'banner danger';
+        ui.otaFileInfo.textContent =
+          `Slot mismatch: selected ${haveSlots}, but connected board needs Slot ${currentTargetSlot}.`;
+        return;
+      }
+
+      if (valid.length > 0) {
+        const list = valid.map((b) => `${b.label} (Slot ${b.slotName})`).join(', ');
+        ui.otaFileInfo.className = 'banner';
+        ui.otaFileInfo.textContent = `Loaded: ${list}. Connect to board to auto-select target slot.`;
+        return;
+      }
+
+      ui.otaFileInfo.className = 'banner danger';
+      ui.otaFileInfo.textContent = `Invalid firmware file: ${loadedBins[0].error}`;
+    }
+
+    ui.otaFileInput.addEventListener('change', async (ev) => {
+      const files = Array.from(ev.target.files || []);
+      loadedBins = [];
+      for (const f of files) {
+        const buf = await f.arrayBuffer();
+        loadedBins.push(parseWb55Image(f.name, new Uint8Array(buf)));
+      }
+      refreshControlsState();
+    });
+
+    function rejectAllOtaWaiters(reason) {
+      while (ackWaiters.length > 0) {
+        const waiter = ackWaiters.shift();
+        waiter.reject(new Error(reason));
+      }
+      ackQueue = [];
+    }
+
+    function onOtaStatNotify(ev) {
+      const dv = ev.target.value;
+      if (dv.byteLength < 4) return;
+      const ack = {
+        cmd: dv.getUint8(0),
+        status: dv.getUint8(1),
+        detail: dv.getUint16(2, true),
+      };
+      if (ackWaiters.length > 0) {
+        const waiter = ackWaiters.shift();
+        waiter.resolve(ack);
+      } else {
+        ackQueue.push(ack);
+      }
+    }
+
+    function waitOtaAck(expectedCmd, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const entry = {
+          resolve(ack) {
+            clearTimeout(timer);
+            if (ack.cmd !== expectedCmd) {
+              reject(new Error(`Unexpected OTA ACK cmd=0x${ack.cmd.toString(16)} (expected 0x${expectedCmd.toString(16)})`));
+              return;
+            }
+            resolve(ack);
+          },
+          reject(err) {
+            clearTimeout(timer);
+            reject(err);
+          },
+        };
+
+        const timer = setTimeout(() => {
+          const idx = ackWaiters.indexOf(entry);
+          if (idx >= 0) ackWaiters.splice(idx, 1);
+          reject(new Error(`Timed out waiting for OTA ACK (cmd=0x${expectedCmd.toString(16)})`));
+        }, timeoutMs);
+
+        if (ackQueue.length > 0) {
+          entry.resolve(ackQueue.shift());
+        } else {
+          ackWaiters.push(entry);
+        }
+      });
+    }
+
+    async function writeOtaCtrl(bytes) {
+      if (typeof otaCtrlChar.writeValueWithResponse === 'function') {
+        return otaCtrlChar.writeValueWithResponse(bytes);
+      }
+      return otaCtrlChar.writeValue(bytes);
+    }
+
+    async function writeOtaData(chunk) {
+      if (typeof otaDataChar.writeValueWithoutResponse === 'function') {
+        return otaDataChar.writeValueWithoutResponse(chunk);
+      }
+      return otaDataChar.writeValue(chunk);
+    }
+
+    function getSelectedChunkSize() {
+      const checked = document.querySelector('input[name="chunkMode"]:checked');
+      return checked ? parseInt(checked.value, 10) : 96;
+    }
+
+    async function runBleOta() {
+      const fw = findMatchingFirmware();
+      if (!fw || !otaCtrlChar || !otaDataChar || !currentTargetSlot) return;
+
+      const imageBytes = fw.bytes;
+      const totalBytes = imageBytes.length;
+      const totalPages = Math.ceil(totalBytes / PAGE_SIZE);
+      let chunkSize = getSelectedChunkSize();
+      const pacingMs = chunkSize >= 64 ? 4 : 6;
+
+      otaBusy = true;
+      otaAbortRequested = false;
+      ackQueue = [];
+      ackWaiters = [];
+      refreshControlsState();
+
+      const t0 = performance.now();
+      try {
+        log(`OTA START: ${fw.label} -> Slot ${currentTargetSlot} (${totalBytes} B, ${totalPages} pages, chunk=${chunkSize} B)`);
+        setOtaProgress(0, `Starting ${fw.label} → Slot ${currentTargetSlot}...`, `0 / ${totalPages}`);
+
+        // 1. BEGIN
+        const beginBuf = new ArrayBuffer(5);
+        const beginView = new DataView(beginBuf);
+        beginView.setUint8(0, OTA_CMD.BEGIN);
+        beginView.setUint32(1, totalBytes, true);
+        await writeOtaCtrl(new Uint8Array(beginBuf));
+        const beginAck = await waitOtaAck(OTA_CMD.BEGIN, 8000);
+        if (beginAck.status !== OTA_STATUS_OK) {
+          throw new Error(`OTA_BEGIN rejected (status=0x${beginAck.status.toString(16)})`);
+        }
+
+        // 2. Stream 4 KB pages with per-page CRC-32 & retry
+        let sentBytes = 0;
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+          if (otaAbortRequested) {
+            await writeOtaCtrl(new Uint8Array([OTA_CMD.ABORT]));
+            throw new Error('Aborted by user');
+          }
+
+          const start = pageIdx * PAGE_SIZE;
+          const end = Math.min(start + PAGE_SIZE, totalBytes);
+          const pageData = imageBytes.subarray(start, end);
+          const pageLen = pageData.length;
+          const pageCrc = crc32(pageData);
+
+          let pageOk = false;
+          for (let attempt = 1; attempt <= MAX_PAGE_RETRIES; attempt++) {
+            let fellBackBeforeWrite = false;
+            for (let off = 0; off < pageLen; off += chunkSize) {
+              const chunk = pageData.subarray(off, Math.min(off + chunkSize, pageLen));
+              try {
+                await writeOtaData(chunk);
+              } catch (err) {
+                if (chunkSize > 20) {
+                  log(`Phone MTU rejected ${chunkSize} B chunk — falling back to 20 B safe mode`);
+                  chunkSize = 20;
+                  fellBackBeforeWrite = (off === 0);
+                  break;
+                }
+                throw err;
+              }
+              await sleep(pacingMs);
+            }
+            if (fellBackBeforeWrite) continue;
+
+            await sleep(30);
+            const commitBuf = new ArrayBuffer(9);
+            const commitView = new DataView(commitBuf);
+            commitView.setUint8(0, OTA_CMD.COMMIT_PAGE);
+            commitView.setUint16(1, pageIdx, true);
+            commitView.setUint16(3, pageLen, true);
+            commitView.setUint32(5, pageCrc, true);
+            await writeOtaCtrl(new Uint8Array(commitBuf));
+
+            const ack = await waitOtaAck(OTA_CMD.COMMIT_PAGE, 10000);
+            if (ack.status === OTA_STATUS_OK && ack.detail === pageIdx) {
+              pageOk = true;
+              break;
+            }
+            if (ack.status === 0x06) {
+              throw new Error('Board rejected wrong target slot header');
+            }
+            log(`OTA page ${pageIdx + 1}/${totalPages} retry ${attempt}/${MAX_PAGE_RETRIES} (status=0x${ack.status.toString(16)})`);
+            await sleep(100);
+          }
+
+          if (!pageOk) {
+            throw new Error(`Page ${pageIdx} failed after ${MAX_PAGE_RETRIES} retries`);
+          }
+
+          sentBytes += pageLen;
+          const pct = Math.round((sentBytes * 100) / totalBytes);
+          const sec = Math.max((performance.now() - t0) / 1000, 0.01);
+          const kbps = ((sentBytes / 1024) / sec).toFixed(1);
+          setOtaProgress(pct, `Flashing ${fw.label} → Slot ${currentTargetSlot} (${pageIdx + 1}/${totalPages})`, `${pct}% · ${kbps} KB/s`);
+        }
+
+        // 3. FINISH (full Flash CRC-32 verify)
+        log(`OTA verifying full Slot ${currentTargetSlot} image in Flash...`);
+        await writeOtaCtrl(new Uint8Array([OTA_CMD.FINISH]));
+        const finAck = await waitOtaAck(OTA_CMD.FINISH, 10000);
+        if (finAck.status !== OTA_STATUS_OK) {
+          throw new Error(`Full Flash verify failed (status=0x${finAck.status.toString(16)})`);
+        }
+
+        // 4. APPLY & REBOOT
+        log(`OTA verified! Applying switch to Slot ${currentTargetSlot} and rebooting...`);
+        await writeOtaCtrl(new Uint8Array([OTA_CMD.APPLY]));
+        try {
+          await waitOtaAck(OTA_CMD.APPLY, 3000);
+        } catch (_) {}
+
+        setOtaProgress(100, `Updated to ${fw.label} in Slot ${currentTargetSlot}! Tap Connect SatWB in ~3s.`, 'Done');
+        log(`OTA complete! Reconnect in ~3 seconds to verify ${fw.label} in Slot ${currentTargetSlot}.`);
+      } catch (err) {
+        log(`OTA ERROR: ${err.message}`);
+        setOtaProgress(0, `OTA failed: ${err.message}`, 'Failed');
+      } finally {
+        otaBusy = false;
+        refreshControlsState();
+      }
+    }
+
+    /* ==================== BLE CONNECTION ==================== */
 
     async function connectBle() {
       if (!navigator.bluetooth) {
@@ -954,57 +1573,108 @@
         ui.connText.textContent = 'Connecting...';
 
         device = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: 'SatWB' }, { services: [DATA_SVC_UUID] }],
-          optionalServices: [DATA_SVC_UUID],
+          filters: [
+            { namePrefix: 'SatWB' },
+            { services: [DATA_SVC_UUID] },
+            { services: [OTA_SVC_UUID] },
+          ],
+          optionalServices: [DATA_SVC_UUID, OTA_SVC_UUID],
         });
+
         device.addEventListener('gattserverdisconnected', () => {
           log('Device disconnected');
-          ctrlChar = txChar = statChar = null;
-          setConnectedUi(false);
+          rejectAllOtaWaiters('Board disconnected during OTA');
+          server = null;
+          dataCtrlChar = dataTxChar = dataStatChar = null;
+          otaCtrlChar = otaDataChar = otaStatChar = null;
+          currentActiveSlot = '';
+          currentTargetSlot = '';
+          otaBusy = false;
+          ui.connText.textContent = 'Disconnected';
+          ui.otaTargetPill.textContent = 'Target Slot: —';
+          refreshControlsState();
           setProgress(0, 'Disconnected from board.');
         });
 
         log(`Connecting to ${device.name || 'SatWB'}...`);
-        const server = await device.gatt.connect();
-        const svc = await server.getPrimaryService(DATA_SVC_UUID);
-        ctrlChar = await svc.getCharacteristic(DATA_CTRL_UUID);
-        txChar   = await svc.getCharacteristic(DATA_TX_UUID);
-        statChar = await svc.getCharacteristic(DATA_STAT_UUID);
+        server = await device.gatt.connect();
 
-        txChar.addEventListener('characteristicvaluechanged', onTxNotification);
-        await txChar.startNotifications();
-
-        statChar.addEventListener('characteristicvaluechanged', onStatusNotification);
-        await statChar.startNotifications();
-
-        const rawStat = await statChar.readValue();
-        const statStr = decoder.decode(rawStat).replace(/\0/g, '').trim();
-        log(`INITIAL STAT: ${statStr}`);
+        // 1. Connect Custom OTA Service (19B1...)
         try {
-          updateStatusCards(JSON.parse(statStr));
-        } catch (_) {}
+          const otaSvc = await server.getPrimaryService(OTA_SVC_UUID);
+          otaCtrlChar = await otaSvc.getCharacteristic(OTA_CTRL_UUID);
+          otaDataChar = await otaSvc.getCharacteristic(OTA_DATA_UUID);
+          otaStatChar = await otaSvc.getCharacteristic(OTA_STAT_UUID);
 
-        setConnectedUi(true, device.name || 'SatWB');
-        setProgress(0, 'Connected! Tap Fetch All (GET) to load stored records into the charts.');
+          const rawOta = await otaStatChar.readValue();
+          const otaStatusStr = decoder.decode(rawOta).replace(/\0/g, '').trim();
+          log(`OTA STAT: ${otaStatusStr}`);
+          parseOtaStatusString(otaStatusStr);
+
+          otaStatChar.addEventListener('characteristicvaluechanged', onOtaStatNotify);
+          await otaStatChar.startNotifications();
+        } catch (err) {
+          log(`OTA service unavailable: ${err.message}`);
+        }
+
+        // 2. Connect Telemetry Data Service (19B2...)
+        try {
+          const dataSvc = await server.getPrimaryService(DATA_SVC_UUID);
+          dataCtrlChar = await dataSvc.getCharacteristic(DATA_CTRL_UUID);
+          dataTxChar   = await dataSvc.getCharacteristic(DATA_TX_UUID);
+          dataStatChar = await dataSvc.getCharacteristic(DATA_STAT_UUID);
+
+          dataTxChar.addEventListener('characteristicvaluechanged', onTxNotification);
+          await dataTxChar.startNotifications();
+
+          dataStatChar.addEventListener('characteristicvaluechanged', onStatusNotification);
+          await dataStatChar.startNotifications();
+
+          const rawStat = await dataStatChar.readValue();
+          const statStr = decoder.decode(rawStat).replace(/\0/g, '').trim();
+          log(`DATA STAT: ${statStr}`);
+          try {
+            updateStatusCards(JSON.parse(statStr));
+          } catch (_) {}
+        } catch (err) {
+          log(`Telemetry service unavailable: ${err.message}`);
+        }
+
+        ui.connText.textContent = `Connected: ${device.name || 'SatWB'}`;
+        refreshControlsState();
+        setProgress(0, dataCtrlChar
+          ? 'Connected! Tap Fetch All (GET) for charts or open Firmware Update (OTA).'
+          : 'Connected (OTA only). Open Firmware Update (OTA) to flash v4.0.0-RF.');
+        setOtaProgress(0, currentTargetSlot
+          ? `Ready — select a Slot ${currentTargetSlot} .bin file (or both Slot A + B files).`
+          : 'Connected.');
       } catch (err) {
         log(`Connect cancelled/failed: ${err.message}`);
-        setConnectedUi(false);
+        ui.connText.textContent = 'Disconnected';
+        refreshControlsState();
         setProgress(0, `Connection failed: ${err.message}`);
       }
     }
 
     function exportCsv() {
       if (records.length === 0) return;
-      const lines = ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm'];
+      const lines = legacyMode
+        ? ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm']
+        : ['record_index,rssi_dbm,quality_or_energy_pct,supply_mv,mode,packets_heard'];
+
       for (const r of records) {
-        lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain}`);
+        if (legacyMode) {
+          lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain}`);
+        } else {
+          lines.push(`${r.i},${r.rssi},${r.qual},${r.vdd},${r.conn ? 'link' : 'scan'},${r.pkts}`);
+        }
       }
       const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       a.href = url;
-      a.download = `satwb_telemetry_${stamp}.csv`;
+      a.download = `satwb_rf_telemetry_${stamp}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1015,12 +1685,12 @@
         device.gatt.disconnect();
       }
     });
-    ui.btnGet.addEventListener('click', () => sendCmd(CMD.GET, 'GET', true));
-    ui.btnGetClear.addEventListener('click', () => sendCmd(CMD.GET_CLEAR, 'GET_CLEAR', true));
-    ui.btnLatest.addEventListener('click', () => sendCmd(CMD.LATEST, 'LATEST', false));
-    ui.btnSample.addEventListener('click', () => sendCmd(CMD.SAMPLE, 'SAMPLE', false));
-    ui.btnStatus.addEventListener('click', () => sendCmd(CMD.STATUS, 'STATUS', false));
-    ui.btnClearBoard.addEventListener('click', () => sendCmd(CMD.CLEAR, 'CLEAR', false));
+    ui.btnGet.addEventListener('click', () => sendDataCmd(DATA_CMD.GET, 'GET', true));
+    ui.btnGetClear.addEventListener('click', () => sendDataCmd(DATA_CMD.GET_CLEAR, 'GET_CLEAR', true));
+    ui.btnLatest.addEventListener('click', () => sendDataCmd(DATA_CMD.LATEST, 'LATEST', false));
+    ui.btnSample.addEventListener('click', () => sendDataCmd(DATA_CMD.SAMPLE, 'SAMPLE', false));
+    ui.btnStatus.addEventListener('click', () => sendDataCmd(DATA_CMD.STATUS, 'STATUS', false));
+    ui.btnClearBoard.addEventListener('click', () => sendDataCmd(DATA_CMD.CLEAR, 'CLEAR', false));
     ui.btnCsv.addEventListener('click', exportCsv);
     ui.btnClearView.addEventListener('click', () => {
       records = [];
@@ -1029,6 +1699,8 @@
       renderTable();
       setProgress(0, 'Cleared local chart view (board storage untouched).');
     });
+    ui.btnFlashOta.addEventListener('click', runBleOta);
+    ui.btnAbortOta.addEventListener('click', () => { otaAbortRequested = true; });
 
     if (!navigator.bluetooth) {
       ui.btWarn.classList.remove('hidden');
