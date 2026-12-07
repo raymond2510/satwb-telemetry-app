@@ -133,6 +133,10 @@
       white-space: nowrap;
     }
 
+    .pill.ok { border-color: var(--ok); color: var(--ok); }
+    .pill.warn { border-color: var(--warn); color: var(--warn); }
+    .pill.brand { border-color: var(--brand); color: var(--brand); }
+
     .dot {
       width: 9px;
       height: 9px;
@@ -198,11 +202,17 @@
       font-size: 0.84rem;
       background: var(--surface-alt);
       border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .banner.warn { border-color: var(--warn); }
     .banner.ok { border-color: var(--ok); }
     .banner.danger { border-color: var(--danger); }
+    .banner.brand { border-color: var(--brand); }
 
     .btn-row {
       display: flex;
@@ -223,6 +233,13 @@
       cursor: pointer;
       min-height: 40px;
       transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    button.sm {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 8px;
     }
 
     button:active:not(:disabled) { transform: scale(0.98); }
@@ -276,6 +293,53 @@
     .src-fram { color: var(--ok); }
     .src-ram { color: var(--warn); }
     .accent-brand { color: var(--brand); }
+
+    /* Sync & Device Storage Preferences */
+    .prefs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .toggle-item input[type="checkbox"] {
+      accent-color: var(--brand);
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .toggle-item input[type="checkbox"]:focus-visible {
+      outline: 3px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .toggle-title {
+      font-weight: 700;
+      display: block;
+    }
+
+    .toggle-desc {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 1px;
+    }
 
     .progress-wrap {
       display: flex;
@@ -371,6 +435,77 @@
       padding: 12px;
     }
 
+    /* Saved History List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .history-item.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 1px var(--brand);
+    }
+
+    .history-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .history-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.brand { border-color: var(--brand); color: var(--brand); }
+    .badge.warn { border-color: var(--warn); color: var(--warn); }
+    .badge.violet { border-color: var(--violet); color: var(--violet); }
+
+    .history-empty {
+      font-size: 0.83rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
     /* OTA Upload Controls */
     .file-drop {
       display: flex;
@@ -403,7 +538,7 @@
       cursor: pointer;
     }
 
-    /* Accessible responsive table (Modern Web Guidance) */
+    /* Accessible responsive table */
     .table-wrapper {
       overflow: auto;
       max-inline-size: 100%;
@@ -525,7 +660,7 @@
     <header>
       <div class="title-wrap">
         <h1>SatWB Telemetry &amp; BLE OTA</h1>
-        <p>STM32WB55RG real RF/VDD charts &amp; Dual-Slot firmware updates</p>
+        <p>STM32WB55RG auto-sync, offline device storage, live push &amp; Dual-Slot OTA</p>
       </div>
       <div class="pill" id="connPill" aria-live="polite">
         <span class="dot" id="connDot"></span>
@@ -534,7 +669,7 @@
     </header>
 
     <div class="banner warn hidden" id="btWarn">
-      Web Bluetooth is not available in this browser. Open this HTTPS URL in <strong>Chrome on Android</strong> (or desktop Chrome/Edge).
+      <span>Web Bluetooth is not available in this browser. Open this HTTPS URL in <strong>Chrome on Android</strong> (or desktop Chrome/Edge). Saved offline history below remains viewable.</span>
     </div>
 
     <section class="card">
@@ -556,11 +691,11 @@
           <div class="stat-val" id="stSlot">—</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Storage</div>
+          <div class="stat-label">Board Storage</div>
           <div class="stat-val" id="stSrc">—</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Stored Records</div>
+          <div class="stat-label">Stored on STM</div>
           <div class="stat-val" id="stStored">—</div>
         </div>
         <div class="stat">
@@ -568,15 +703,39 @@
           <div class="stat-val" id="stSeq">—</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Log Interval</div>
-          <div class="stat-val" id="stInt">—</div>
+          <div class="stat-label">Saved on Device</div>
+          <div class="stat-val accent-brand" id="stSavedLocal">0 sessions</div>
         </div>
+      </div>
+
+      <div class="prefs-grid" aria-label="Auto-sync and storage preferences">
+        <label class="toggle-item">
+          <input type="checkbox" id="prefAutoSync" switch checked>
+          <span>
+            <span class="toggle-title">Auto-sync &amp; save on connect</span>
+            <span class="toggle-desc">Automatically fetch stored STM records and save locally upon BLE connect</span>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="prefPreOtaBackup" switch checked>
+          <span>
+            <span class="toggle-title">Auto-backup before BLE OTA</span>
+            <span class="toggle-desc">Save any unsynced STM telemetry to this device right before flashing</span>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="prefAutoClear" switch>
+          <span>
+            <span class="toggle-title">Auto-clear STM after verified save</span>
+            <span class="toggle-desc">Off by default — clears STM Flash/FRAM only after local save commits</span>
+          </span>
+        </label>
       </div>
     </section>
 
     <div class="tabs" role="tablist" aria-label="Workspace mode">
       <button id="tabTelemetry" class="tab-btn" role="tab" aria-selected="true" aria-controls="panelTelemetry">
-        Telemetry Charts
+        Telemetry &amp; Saved Data
       </button>
       <button id="tabOta" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelOta">
         Firmware Update (OTA)
@@ -587,26 +746,34 @@
     <div id="panelTelemetry" role="tabpanel" aria-labelledby="tabTelemetry" style="display:flex;flex-direction:column;gap:14px;">
       <section class="card">
         <div class="card-head">
-          <h2>Trigger Telemetry Transfer</h2>
-          <span class="pill" id="rxCountPill">0 plotted</span>
+          <h2>Telemetry Sync &amp; Live Stream</h2>
+          <div class="btn-row">
+            <span class="pill" id="viewModePill">Offline</span>
+            <span class="pill" id="rxCountPill">0 plotted</span>
+          </div>
         </div>
 
         <div class="banner warn hidden" id="noTelemetryWarn">
-          Connected board does not expose Telemetry Service (<code>19B20000</code>). Switch to <strong>Firmware Update (OTA)</strong> to upgrade to <code>v4.0.0-RF</code>.
+          <span>Connected board does not expose Telemetry Service (<code>19B20000</code>). Switch to <strong>Firmware Update (OTA)</strong> to upgrade to <code>v4.4.0-RF</code>.</span>
+        </div>
+
+        <div class="banner brand hidden" id="archiveBanner">
+          <span id="archiveBannerText">Viewing saved offline session.</span>
+          <button id="btnReturnLive" class="sm primary">Return to Live View</button>
         </div>
 
         <div class="btn-row">
-          <button id="btnGet" class="ok" disabled>Fetch All (GET)</button>
-          <button id="btnGetClear" class="primary" disabled>Fetch &amp; Clear</button>
+          <button id="btnGet" class="ok" disabled>Sync &amp; Save (GET)</button>
+          <button id="btnGetClear" class="primary" disabled>Sync, Save &amp; Clear STM</button>
           <button id="btnLatest" disabled>Fetch Latest</button>
           <button id="btnSample" disabled>Force Sample</button>
           <button id="btnStatus" disabled>Refresh Status</button>
-          <button id="btnClearBoard" class="danger" disabled>Clear Storage</button>
+          <button id="btnClearBoard" class="danger" disabled>Clear STM Storage</button>
         </div>
 
         <div class="progress-wrap">
           <div class="progress-meta">
-            <span id="progLabel">Connect to SatWB-NeedA or SatWB-NeedB, then tap Fetch All.</span>
+            <span id="progLabel">Connect to SatWB-NeedA / SatWB-NeedB to auto-sync and receive live pushes.</span>
             <span id="progPct"></span>
           </div>
           <progress id="progBar" value="0" max="100"></progress>
@@ -619,9 +786,23 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>Received Records</h2>
+          <h2>Saved Device History (Offline Storage)</h2>
+          <div class="btn-row">
+            <button id="btnExportAllJson" class="sm" disabled>Export All JSON</button>
+            <button id="btnDeleteAllSaved" class="sm danger" disabled>Delete All Saved</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">No saved sessions on this device yet. Connect to SatWB to auto-sync and persist records locally.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 id="recordsHeading">Telemetry Records</h2>
           <div class="btn-row">
             <button id="btnCsv" disabled>Export CSV</button>
+            <button id="btnJson" disabled>Export JSON</button>
             <button id="btnClearView" disabled>Clear Chart</button>
           </div>
         </div>
@@ -679,6 +860,10 @@
           </div>
         </div>
 
+        <div class="banner brand" id="otaBackupNotice">
+          <span id="otaBackupNoticeText">Pre-OTA Backup enabled: unsynced STM telemetry will be saved to this device before flashing.</span>
+        </div>
+
         <div class="file-drop">
           <label for="otaFileInput"><strong>Select packed <code>*_SlotA.bin</code> / <code>*_SlotB.bin</code></strong> (you can select both files at once and the page auto-picks the right slot):</label>
           <input type="file" id="otaFileInput" accept=".bin" multiple>
@@ -692,7 +877,7 @@
         </div>
 
         <div class="btn-row">
-          <button id="btnFlashOta" class="primary" disabled>Upload &amp; Reboot to Inactive Slot</button>
+          <button id="btnFlashOta" class="primary" disabled>Backup Data &amp; Flash Inactive Slot</button>
           <button id="btnAbortOta" class="danger hidden">Abort OTA</button>
         </div>
 
@@ -749,6 +934,17 @@
     const MAX_PAGE_RETRIES = 4;
     const IMAGE_MAGIC = 0x57423535; // "WB55"
 
+    const DB_NAME = 'satwb_telemetry_db';
+    const DB_VERSION = 1;
+    const STORE_SESSIONS = 'sessions';
+    const PREFS_KEY = 'satwb_prefs_v1';
+
+    const DEFAULT_PREFS = {
+      autoSyncOnConnect: true,
+      autoBackupBeforeOta: true,
+      autoClearAfterSave: false,
+    };
+
     const RF_METRICS = [
       { key: 'rssi', title: 'Signal Strength (RSSI)', unit: 'dBm',  colorVar: 'var(--brand)'  },
       { key: 'qual', title: 'Link Quality',           unit: '%',    colorVar: 'var(--ok)'     },
@@ -763,19 +959,38 @@
       { key: 'rain',  title: 'Rainfall',        unit: '0.1 mm', colorVar: 'var(--violet)' },
     ];
 
+    const TRIGGER_META = {
+      'auto-connect': { label: 'Auto-Sync', badge: 'ok' },
+      'pre-ota':      { label: 'Pre-OTA Backup', badge: 'violet' },
+      'live-stream':  { label: 'Live Push', badge: 'brand' },
+      'manual-get':   { label: 'Manual Sync', badge: 'warn' },
+    };
+
     const decoder = new TextDecoder('utf-8');
     let device = null;
     let server = null;
 
-    // Telemetry state
+    // Preferences & Persistent Local Storage state
+    let prefs = loadPrefs();
+    let dbPromise = null;
+    let savedSessions = [];
+    let viewingSessionId = null; // null => Live view; string => archived session ID
+    let activeSessionId = null;  // IndexedDB session ID bound to current BLE connection cycle
+    let activeSessionSyncedFromBoard = false;
+    let persistQueue = Promise.resolve();
+
+    // Live Telemetry state
     let dataCtrlChar = null;
     let dataTxChar = null;
     let dataStatChar = null;
-    let records = [];
-    let legacyMode = false;
+    let liveRecords = [];
+    let liveLegacyMode = false;
+    let boardStatus = { fw: '', slot: '', src: '', stored: 0, cap: 32, seq: 0, int_s: 10, tx: 0 };
     let rxRenderQueued = false;
     let selectedIndex = -1;
-    let appendMode = false;
+    let activeSync = null;      // Promise coordinator for GET batch sync
+    let pendingAckWaiter = null; // Promise coordinator for CLEAR / SAMPLE ACK
+    let syncBusy = false;
 
     // OTA state
     let otaCtrlChar = null;
@@ -794,6 +1009,9 @@
     const ui = {
       btWarn: $('btWarn'),
       noTelemetryWarn: $('noTelemetryWarn'),
+      archiveBanner: $('archiveBanner'),
+      archiveBannerText: $('archiveBannerText'),
+      btnReturnLive: $('btnReturnLive'),
       connDot: $('connDot'),
       connText: $('connText'),
       btnConnect: $('btnConnect'),
@@ -802,6 +1020,9 @@
       tabOta: $('tabOta'),
       panelTelemetry: $('panelTelemetry'),
       panelOta: $('panelOta'),
+      prefAutoSync: $('prefAutoSync'),
+      prefPreOtaBackup: $('prefPreOtaBackup'),
+      prefAutoClear: $('prefAutoClear'),
       btnGet: $('btnGet'),
       btnGetClear: $('btnGetClear'),
       btnLatest: $('btnLatest'),
@@ -809,18 +1030,24 @@
       btnStatus: $('btnStatus'),
       btnClearBoard: $('btnClearBoard'),
       btnCsv: $('btnCsv'),
+      btnJson: $('btnJson'),
       btnClearView: $('btnClearView'),
+      btnExportAllJson: $('btnExportAllJson'),
+      btnDeleteAllSaved: $('btnDeleteAllSaved'),
       stFw: $('stFw'),
       stSlot: $('stSlot'),
       stSrc: $('stSrc'),
       stStored: $('stStored'),
       stSeq: $('stSeq'),
-      stInt: $('stInt'),
+      stSavedLocal: $('stSavedLocal'),
+      viewModePill: $('viewModePill'),
       rxCountPill: $('rxCountPill'),
       progLabel: $('progLabel'),
       progPct: $('progPct'),
       progBar: $('progBar'),
       chartsGrid: $('chartsGrid'),
+      historyList: $('historyList'),
+      recordsHeading: $('recordsHeading'),
       recordsTable: $('recordsTable'),
       thCol2: $('thCol2'),
       thCol3: $('thCol3'),
@@ -832,6 +1059,8 @@
       otaTarget: $('otaTarget'),
       otaOther: $('otaOther'),
       otaCounters: $('otaCounters'),
+      otaBackupNotice: $('otaBackupNotice'),
+      otaBackupNoticeText: $('otaBackupNoticeText'),
       otaFileInput: $('otaFileInput'),
       otaFileInfo: $('otaFileInfo'),
       btnFlashOta: $('btnFlashOta'),
@@ -843,6 +1072,25 @@
     };
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function makeResolvers() {
+      if (typeof Promise.withResolvers === 'function') {
+        return Promise.withResolvers();
+      }
+      let resolve, reject;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    }
+
+    function generateId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return `sess-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+    }
 
     // Standard IEEE 802.3 CRC-32 matching DualSlot.h and pack_slot_image.py
     const CRC_TABLE = (() => {
@@ -871,6 +1119,338 @@
       ui.logBox.scrollTop = ui.logBox.scrollHeight;
     }
 
+    /* ==================== PREFERENCES & INDEXEDDB STORAGE ==================== */
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return { ...DEFAULT_PREFS };
+        const parsed = JSON.parse(raw);
+        return {
+          autoSyncOnConnect: parsed.autoSyncOnConnect !== false,
+          autoBackupBeforeOta: parsed.autoBackupBeforeOta !== false,
+          autoClearAfterSave: parsed.autoClearAfterSave === true,
+        };
+      } catch (_) {
+        return { ...DEFAULT_PREFS };
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      } catch (_) {}
+    }
+
+    function openDb() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB unavailable in this browser context'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_SESSIONS)) {
+            const store = db.createObjectStore(STORE_SESSIONS, { keyPath: 'id' });
+            store.createIndex('savedAt', 'savedAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(new Error('Failed to open local telemetry DB', { cause: req.error }));
+      });
+      return dbPromise;
+    }
+
+    async function dbGetAllSessions() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SESSIONS, 'readonly');
+        const req = tx.objectStore(STORE_SESSIONS).getAll();
+        req.onsuccess = () => {
+          const list = Array.isArray(req.result) ? req.result : [];
+          resolve(list.toSorted((a, b) => String(b.updatedAt || b.savedAt).localeCompare(String(a.updatedAt || a.savedAt))));
+        };
+        req.onerror = () => reject(new Error('Failed to read saved sessions', { cause: req.error }));
+      });
+    }
+
+    async function dbPutSession(session) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SESSIONS, 'readwrite');
+        tx.objectStore(STORE_SESSIONS).put(session);
+        tx.oncomplete = () => resolve(session);
+        tx.onerror = () => reject(new Error('Failed to commit telemetry session to device storage', { cause: tx.error }));
+        tx.onabort = () => reject(new Error('Local storage transaction aborted', { cause: tx.error }));
+      });
+    }
+
+    async function dbDeleteSession(id) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SESSIONS, 'readwrite');
+        tx.objectStore(STORE_SESSIONS).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(new Error('Failed to delete saved session', { cause: tx.error }));
+      });
+    }
+
+    async function dbClearAllSessions() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SESSIONS, 'readwrite');
+        tx.objectStore(STORE_SESSIONS).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(new Error('Failed to clear saved sessions', { cause: tx.error }));
+      });
+    }
+
+    function computeRecordsFingerprint(recs, isLegacy, fw, slot, src) {
+      const body = recs.map((r) => (
+        isLegacy
+          ? `${r.dist},${r.moist},${r.vbat},${r.rain}`
+          : `${r.rssi},${r.qual},${r.vdd},${r.pkts},${r.conn ? 1 : 0}`
+      )).join(';');
+      return `${isLegacy ? 'L' : 'R'}|${fw || ''}|${slot || ''}|${src || ''}|${recs.length}|${body}`;
+    }
+
+    function cloneRecords(recs) {
+      return typeof structuredClone === 'function'
+        ? structuredClone(recs)
+        : recs.map((r) => ({ ...r }));
+    }
+
+    function enqueuePersist(fn) {
+      const next = persistQueue.then(fn);
+      persistQueue = next.catch(() => {});
+      return next;
+    }
+
+    async function persistSessionRecords({
+      recordsToSave,
+      legacy,
+      trigger,
+      clearedOnBoard = false,
+      reuseActive = false,
+      srcOverride = '',
+    }) {
+      if (!recordsToSave || recordsToSave.length === 0) {
+        return { session: null, deduplicated: false };
+      }
+
+      return enqueuePersist(async () => {
+        const nowIso = new Date().toISOString();
+        const fw = boardStatus.fw || (ui.stFw.textContent !== '—' ? ui.stFw.textContent : 'unknown');
+        const slot = currentActiveSlot || boardStatus.slot || '';
+        const src = srcOverride || boardStatus.src || 'FLASH';
+        const devName = (device && device.name) || 'SatWB';
+        const devId = (device && device.id) || '';
+        const fingerprint = computeRecordsFingerprint(recordsToSave, legacy, fw, slot, src);
+
+        let existing = null;
+        if (reuseActive && activeSessionId) {
+          existing = savedSessions.find((s) => s.id === activeSessionId) || null;
+        }
+        if (!existing && savedSessions.length > 0) {
+          const latest = savedSessions[0];
+          if (latest.fingerprint === fingerprint && latest.deviceName === devName) {
+            existing = latest;
+          }
+        }
+
+        let session;
+        let deduplicated = false;
+        if (existing) {
+          deduplicated = existing.fingerprint === fingerprint;
+          session = {
+            ...existing,
+            updatedAt: nowIso,
+            fw,
+            slot,
+            storageSrc: src,
+            legacyMode: legacy,
+            clearedOnBoard: existing.clearedOnBoard || clearedOnBoard,
+            preOtaBackedUp: existing.preOtaBackedUp || trigger === 'pre-ota',
+            trigger: trigger === 'pre-ota' ? 'pre-ota' : existing.trigger,
+            fingerprint,
+            records: cloneRecords(recordsToSave),
+          };
+        } else {
+          session = {
+            id: generateId(),
+            savedAt: nowIso,
+            updatedAt: nowIso,
+            deviceName: devName,
+            deviceId: devId,
+            fw,
+            slot,
+            storageSrc: src,
+            trigger,
+            legacyMode: legacy,
+            clearedOnBoard,
+            preOtaBackedUp: trigger === 'pre-ota',
+            fingerprint,
+            records: cloneRecords(recordsToSave),
+          };
+        }
+
+        await dbPutSession(session);
+        activeSessionId = session.id;
+        savedSessions = await dbGetAllSessions();
+        renderHistoryList();
+        updateSavedSummaryStat();
+        return { session, deduplicated };
+      });
+    }
+
+    async function markSessionClearedInDb(sessionId) {
+      if (!sessionId) return;
+      return enqueuePersist(async () => {
+        const target = savedSessions.find((s) => s.id === sessionId);
+        if (!target) return;
+        const updated = {
+          ...target,
+          clearedOnBoard: true,
+          updatedAt: new Date().toISOString(),
+        };
+        await dbPutSession(updated);
+        savedSessions = await dbGetAllSessions();
+        renderHistoryList();
+      });
+    }
+
+    function updateSavedSummaryStat() {
+      const count = savedSessions.length;
+      const totalRecs = savedSessions.reduce((sum, s) => sum + (s.records ? s.records.length : 0), 0);
+      ui.stSavedLocal.textContent = count === 0
+        ? '0 sessions'
+        : `${count} (${totalRecs} rec)`;
+      ui.btnExportAllJson.disabled = count === 0;
+      ui.btnDeleteAllSaved.disabled = count === 0;
+    }
+
+    function formatShortTime(isoStr) {
+      try {
+        return new Intl.DateTimeFormat(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }).format(new Date(isoStr));
+      } catch (_) {
+        return isoStr || '—';
+      }
+    }
+
+    function renderHistoryList() {
+      updateSavedSummaryStat();
+      if (savedSessions.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'No saved sessions on this device yet. Connect to SatWB to auto-sync and persist records locally.';
+        ui.historyList.replaceChildren(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const sess of savedSessions) {
+        const item = document.createElement('div');
+        const isSelected = viewingSessionId === sess.id || (viewingSessionId === null && activeSessionId === sess.id);
+        item.className = 'history-item' + (isSelected ? ' active' : '');
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+
+        const top = document.createElement('div');
+        top.className = 'history-top';
+
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = formatShortTime(sess.updatedAt || sess.savedAt);
+        top.appendChild(timeSpan);
+
+        const trigInfo = TRIGGER_META[sess.trigger] || { label: sess.trigger || 'Saved', badge: 'brand' };
+        const trigBadge = document.createElement('span');
+        trigBadge.className = `badge ${trigInfo.badge}`;
+        trigBadge.textContent = trigInfo.label;
+        top.appendChild(trigBadge);
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'badge';
+        countBadge.textContent = `${sess.records.length} rec`;
+        top.appendChild(countBadge);
+
+        if (sess.clearedOnBoard) {
+          const clrBadge = document.createElement('span');
+          clrBadge.className = 'badge ok';
+          clrBadge.textContent = 'STM cleared';
+          top.appendChild(clrBadge);
+        }
+
+        const sub = document.createElement('div');
+        sub.className = 'history-sub';
+        const parts = [sess.deviceName || 'SatWB'];
+        if (sess.fw) parts.push(sess.fw);
+        if (sess.slot) parts.push(`Slot ${sess.slot}`);
+        if (sess.storageSrc) parts.push(sess.storageSrc);
+        sub.textContent = parts.join(' · ');
+
+        meta.appendChild(top);
+        meta.appendChild(sub);
+
+        const actions = document.createElement('div');
+        actions.className = 'btn-row';
+
+        const btnLoad = document.createElement('button');
+        btnLoad.className = 'sm primary';
+        btnLoad.textContent = (viewingSessionId === sess.id) ? 'Viewing' : 'View';
+        btnLoad.disabled = (viewingSessionId === sess.id);
+        btnLoad.addEventListener('click', () => {
+          viewingSessionId = sess.id;
+          selectedIndex = -1;
+          renderAllTelemetryViews();
+          renderHistoryList();
+        });
+
+        const btnCsv = document.createElement('button');
+        btnCsv.className = 'sm';
+        btnCsv.textContent = 'CSV';
+        btnCsv.addEventListener('click', () => exportSessionCsv(sess));
+
+        const btnJson = document.createElement('button');
+        btnJson.className = 'sm';
+        btnJson.textContent = 'JSON';
+        btnJson.addEventListener('click', () => exportSessionJson(sess));
+
+        const btnDel = document.createElement('button');
+        btnDel.className = 'sm danger';
+        btnDel.textContent = 'Delete';
+        btnDel.addEventListener('click', async () => {
+          try {
+            await dbDeleteSession(sess.id);
+            if (viewingSessionId === sess.id) viewingSessionId = null;
+            if (activeSessionId === sess.id) activeSessionId = null;
+            savedSessions = await dbGetAllSessions();
+            renderHistoryList();
+            renderAllTelemetryViews();
+            log(`Deleted saved session ${sess.id.slice(0, 8)}`);
+          } catch (err) {
+            log(`ERROR deleting session: ${err.message}`);
+          }
+        });
+
+        actions.append(btnLoad, btnCsv, btnJson, btnDel);
+        item.append(meta, actions);
+        frag.appendChild(item);
+      }
+
+      ui.historyList.replaceChildren(frag);
+    }
+
+    /* ==================== TAB & CONTROL STATE ==================== */
+
     function switchTab(tabName) {
       const isTel = tabName === 'telemetry';
       ui.tabTelemetry.setAttribute('aria-selected', isTel ? 'true' : 'false');
@@ -894,10 +1474,57 @@
       ui.otaProgPct.textContent = rightText;
     }
 
+    function getDisplayedContext() {
+      if (viewingSessionId) {
+        const sess = savedSessions.find((s) => s.id === viewingSessionId);
+        if (sess) {
+          return {
+            records: sess.records || [],
+            legacy: !!sess.legacyMode,
+            isArchive: true,
+            session: sess,
+          };
+        }
+        viewingSessionId = null;
+      }
+      return {
+        records: liveRecords,
+        legacy: liveLegacyMode,
+        isArchive: false,
+        session: activeSessionId ? (savedSessions.find((s) => s.id === activeSessionId) || null) : null,
+      };
+    }
+
+    function updateOtaBackupNotice() {
+      const connected = !!(server && server.connected);
+      const hasTel = !!dataCtrlChar;
+      const stored = Number(boardStatus.stored) || 0;
+
+      if (!prefs.autoBackupBeforeOta) {
+        ui.otaBackupNotice.className = 'banner warn';
+        ui.otaBackupNoticeText.textContent = 'Pre-OTA Backup is OFF: flashing will start immediately without saving STM telemetry first.';
+        ui.btnFlashOta.textContent = 'Upload & Reboot to Inactive Slot';
+        return;
+      }
+
+      ui.btnFlashOta.textContent = 'Backup Data & Flash Inactive Slot';
+      if (connected && hasTel && stored > 0) {
+        ui.otaBackupNotice.className = 'banner ok';
+        ui.otaBackupNoticeText.textContent =
+          `Pre-OTA Backup active: will fetch & save ${stored} stored STM record(s) to this device before flashing Slot ${currentTargetSlot || '?'}.`;
+      } else if (connected && hasTel) {
+        ui.otaBackupNotice.className = 'banner brand';
+        ui.otaBackupNoticeText.textContent = 'Pre-OTA Backup active: STM currently reports 0 stored records.';
+      } else {
+        ui.otaBackupNotice.className = 'banner brand';
+        ui.otaBackupNoticeText.textContent = 'Pre-OTA Backup enabled: any unsynced STM telemetry will be saved to this device before flashing.';
+      }
+    }
+
     function refreshControlsState() {
       const connected = !!(server && server.connected);
-      const canTelemetry = connected && !!dataCtrlChar && !otaBusy;
-      ui.connDot.className = 'dot' + (otaBusy ? ' busy' : (connected ? ' connected' : ''));
+      const canTelemetry = connected && !!dataCtrlChar && !otaBusy && !syncBusy;
+      ui.connDot.className = 'dot' + ((otaBusy || syncBusy) ? ' busy' : (connected ? ' connected' : ''));
       ui.btnConnect.classList.toggle('hidden', connected);
       ui.btnDisconnect.classList.toggle('hidden', !connected);
       ui.btnDisconnect.disabled = otaBusy;
@@ -908,13 +1535,16 @@
       }
 
       const matched = findMatchingFirmware();
-      ui.btnFlashOta.disabled = !(connected && !!otaCtrlChar && !!currentTargetSlot && !!matched && !otaBusy);
+      ui.btnFlashOta.disabled = !(connected && !!otaCtrlChar && !!currentTargetSlot && !!matched && !otaBusy && !syncBusy);
       ui.btnAbortOta.classList.toggle('hidden', !otaBusy);
+      updateOtaBackupNotice();
       renderSelectedFileInfo();
     }
 
     function updateStatusCards(st) {
       if (!st || typeof st !== 'object') return;
+      boardStatus = { ...boardStatus, ...st };
+
       if (st.fw !== undefined) ui.stFw.textContent = st.fw;
       if (st.slot !== undefined) {
         currentActiveSlot = st.slot;
@@ -926,10 +1556,11 @@
         ui.stSrc.className = 'stat-val ' + ((st.src === 'FRAM' || st.src === 'FLASH') ? 'src-fram' : 'src-ram');
       }
       if (st.stored !== undefined) {
-        ui.stStored.textContent = st.cap !== undefined ? `${st.stored} / ${st.cap}` : String(st.stored);
+        const cap = st.cap !== undefined ? st.cap : boardStatus.cap;
+        ui.stStored.textContent = cap !== undefined ? `${st.stored} / ${cap}` : String(st.stored);
       }
       if (st.seq !== undefined) ui.stSeq.textContent = `#${st.seq}`;
-      if (st.int_s !== undefined) ui.stInt.textContent = `${st.int_s} s`;
+      updateOtaBackupNotice();
     }
 
     function parseOtaStatusString(statusStr) {
@@ -948,6 +1579,8 @@
       }
       currentActiveSlot = kv.SLOT || currentActiveSlot;
       currentTargetSlot = kv.TARGET || (currentActiveSlot === 'A' ? 'B' : (currentActiveSlot === 'B' ? 'A' : ''));
+      boardStatus.fw = fwLabel;
+      boardStatus.slot = currentActiveSlot;
 
       ui.stFw.textContent = fwLabel;
       if (currentActiveSlot && currentTargetSlot) {
@@ -962,12 +1595,8 @@
 
     /* ==================== TELEMETRY CHARTS & TABLE ==================== */
 
-    function activeMetrics() {
-      return legacyMode ? LEGACY_METRICS : RF_METRICS;
-    }
-
-    function updateTableHeaders() {
-      if (legacyMode) {
+    function updateTableHeaders(isLegacy) {
+      if (isLegacy) {
         ui.thCol2.textContent = 'Distance (mm)';
         ui.thCol3.textContent = 'Moisture';
         ui.thCol4.textContent = 'Battery (mV)';
@@ -1096,15 +1725,44 @@
     }
 
     function renderCharts() {
-      const count = records.length;
+      const ctx = getDisplayedContext();
+      const recs = ctx.records;
+      const count = recs.length;
+      const metrics = ctx.legacy ? LEGACY_METRICS : RF_METRICS;
+      const connected = !!(server && server.connected);
+
+      if (ctx.isArchive && ctx.session) {
+        ui.viewModePill.textContent = 'Saved Session';
+        ui.viewModePill.className = 'pill brand';
+        ui.archiveBanner.classList.remove('hidden');
+        ui.archiveBannerText.textContent =
+          `Viewing saved session from ${formatShortTime(ctx.session.updatedAt || ctx.session.savedAt)} (${ctx.session.records.length} rec · ${ctx.session.fw || 'SatWB'}).`;
+        ui.btnReturnLive.classList.toggle('hidden', !connected && liveRecords.length === 0);
+        ui.recordsHeading.textContent = `Saved Records (${ctx.session.deviceName || 'SatWB'})`;
+      } else {
+        ui.archiveBanner.classList.add('hidden');
+        if (connected) {
+          ui.viewModePill.textContent = 'Live Connected';
+          ui.viewModePill.className = 'pill ok';
+        } else if (count > 0) {
+          ui.viewModePill.textContent = 'Last Session';
+          ui.viewModePill.className = 'pill';
+        } else {
+          ui.viewModePill.textContent = 'Offline';
+          ui.viewModePill.className = 'pill';
+        }
+        ui.recordsHeading.textContent = 'Telemetry Records';
+      }
+
       ui.rxCountPill.textContent = `${count} plotted`;
       ui.btnCsv.disabled = count === 0;
-      ui.btnClearView.disabled = count === 0;
+      ui.btnJson.disabled = count === 0;
+      ui.btnClearView.disabled = count === 0 || ctx.isArchive;
 
       if (selectedIndex >= count) selectedIndex = count - 1;
-      updateTableHeaders();
+      updateTableHeaders(ctx.legacy);
 
-      ui.chartsGrid.innerHTML = activeMetrics().map((m) => {
+      ui.chartsGrid.innerHTML = metrics.map((m) => {
         if (count === 0) {
           return `
             <article class="chart-card">
@@ -1112,18 +1770,18 @@
                 <div class="chart-title"><span class="swatch" style="background:${m.colorVar}"></span>${m.title}</div>
                 <div class="chart-latest">—</div>
               </div>
-              <div class="chart-empty">Tap <strong>Fetch All (GET)</strong> to plot ${m.title.toLowerCase()}</div>
+              <div class="chart-empty">Connect to SatWB for auto-sync &amp; live push, or choose a saved session below.</div>
             </article>
           `;
         }
 
-        const vals = records.map((r) => r[m.key]);
+        const vals = recs.map((r) => r[m.key]);
         const minV = Math.min(...vals);
         const maxV = Math.max(...vals);
         const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
         const focusIdx = selectedIndex >= 0 ? selectedIndex : count - 1;
-        const focusRec = records[focusIdx];
-        const focusMode = (!legacyMode && focusRec.conn !== undefined)
+        const focusRec = recs[focusIdx];
+        const focusMode = (!ctx.legacy && focusRec.conn !== undefined)
           ? (focusRec.conn ? ' · Link' : ` · Scan (${focusRec.pkts} pkts)`)
           : '';
         const focusLabel = (selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest') + focusMode;
@@ -1138,27 +1796,39 @@
               <span>${focusLabel}</span>
               <span>Min ${minV} · Avg ${avgV} · Max ${maxV}</span>
             </div>
-            ${buildChartSvg(m, records)}
+            ${buildChartSvg(m, recs)}
           </article>
         `;
       }).join('');
     }
 
     function renderTable() {
-      if (records.length === 0) {
-        ui.recordsBody.innerHTML = '<tr><th scope="row">—</th><td>No data yet</td><td>—</td><td>—</td><td>—</td></tr>';
+      const ctx = getDisplayedContext();
+      const recs = ctx.records;
+      if (recs.length === 0) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = '—';
+        tr.appendChild(th);
+        for (const txt of ['No data yet', '—', '—', '—']) {
+          const td = document.createElement('td');
+          td.textContent = txt;
+          tr.appendChild(td);
+        }
+        ui.recordsBody.replaceChildren(tr);
         return;
       }
 
       const frag = document.createDocumentFragment();
-      for (const r of records) {
+      for (const r of recs) {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
         th.scope = 'row';
         th.textContent = `#${r.i}`;
         tr.appendChild(th);
 
-        const cols = legacyMode
+        const cols = ctx.legacy
           ? [r.dist, r.moist, r.vbat, r.rain]
           : [`${r.rssi} dBm`, `${r.qual}%`, `${r.vdd} mV`, r.conn ? 'Link (Conn)' : `Scan (${r.pkts} pkts)`];
 
@@ -1172,13 +1842,17 @@
       ui.recordsBody.replaceChildren(frag);
     }
 
+    function renderAllTelemetryViews() {
+      renderCharts();
+      renderTable();
+    }
+
     function scheduleRender() {
       if (rxRenderQueued) return;
       rxRenderQueued = true;
       requestAnimationFrame(() => {
         rxRenderQueued = false;
-        renderCharts();
-        renderTable();
+        renderAllTelemetryViews();
       });
     }
 
@@ -1186,11 +1860,165 @@
       const target = ev.target.closest('[data-idx]');
       if (!target) return;
       const idx = Number(target.getAttribute('data-idx'));
-      if (Number.isInteger(idx) && idx >= 0 && idx < records.length) {
+      const ctx = getDisplayedContext();
+      if (Number.isInteger(idx) && idx >= 0 && idx < ctx.records.length) {
         selectedIndex = (selectedIndex === idx) ? -1 : idx;
         renderCharts();
       }
     });
+
+    /* ==================== TELEMETRY BLE PROTOCOL & SYNC ==================== */
+
+    async function writeDataCtrl(opcode) {
+      const payload = new Uint8Array([opcode]);
+      if (typeof dataCtrlChar.writeValueWithResponse === 'function') {
+        await dataCtrlChar.writeValueWithResponse(payload);
+      } else {
+        await dataCtrlChar.writeValue(payload);
+      }
+    }
+
+    function rejectPendingTelemetryWaiters(reason) {
+      if (activeSync) {
+        const s = activeSync;
+        activeSync = null;
+        clearTimeout(s.timer);
+        s.reject(new Error(reason));
+      }
+      if (pendingAckWaiter) {
+        const w = pendingAckWaiter;
+        pendingAckWaiter = null;
+        clearTimeout(w.timer);
+        w.reject(new Error(reason));
+      }
+    }
+
+    function waitForDataAck(expectedCmd, timeoutMs = 5000) {
+      if (pendingAckWaiter) {
+        clearTimeout(pendingAckWaiter.timer);
+        pendingAckWaiter.reject(new Error('Superseded by newer command'));
+        pendingAckWaiter = null;
+      }
+      const { promise, resolve, reject } = makeResolvers();
+      const timer = setTimeout(() => {
+        if (pendingAckWaiter && pendingAckWaiter.resolve === resolve) {
+          pendingAckWaiter = null;
+        }
+        reject(new Error(`Timed out waiting for ${expectedCmd} ACK`));
+      }, timeoutMs);
+      pendingAckWaiter = { expectedCmd, resolve, reject, timer };
+      return promise;
+    }
+
+    function parseIncomingRecord(msg, fallbackIdx) {
+      const isLegacy = msg.rssi === undefined && msg.dist !== undefined;
+      const idx = Number(msg.i) || fallbackIdx;
+      const receivedAt = new Date().toISOString();
+      if (isLegacy) {
+        return {
+          isLegacy: true,
+          record: {
+            i: idx,
+            dist: Number(msg.dist) || 0,
+            moist: Number(msg.moist) || 0,
+            vbat: Number(msg.vbat) || 0,
+            rain: Number(msg.rain) || 0,
+            receivedAt,
+          },
+        };
+      }
+      return {
+        isLegacy: false,
+        record: {
+          i: idx,
+          seq: msg.seq !== undefined ? Number(msg.seq) : undefined,
+          rssi: Number(msg.rssi) || -100,
+          qual: Number(msg.qual) || 0,
+          vdd: Number(msg.vdd) || 0,
+          pkts: Number(msg.pkts) || 0,
+          conn: Number(msg.conn) === 1,
+          receivedAt,
+        },
+      };
+    }
+
+    async function clearBoardAfterVerifiedSave(sessionId) {
+      if (!dataCtrlChar || otaBusy) return false;
+      log('TX DATA CTRL: CLEAR (verified local save complete)');
+      const ackPromise = waitForDataAck('CLEAR', 5000);
+      await writeDataCtrl(DATA_CMD.CLEAR);
+      const ack = await ackPromise;
+      if (ack && ack.ok) {
+        await markSessionClearedInDb(sessionId);
+        updateStatusCards({ stored: ack.stored, src: ack.src });
+        log(`STM ${ack.src || 'storage'} cleared after verified local save.`);
+        return true;
+      }
+      return false;
+    }
+
+    async function handleLivePushMessage(msg) {
+      if (activeSync || otaBusy) {
+        return; // Never interleave with active batch transfer or OTA
+      }
+      const { isLegacy, record } = parseIncomingRecord(msg, liveRecords.length + 1);
+      if (liveRecords.length === 0) {
+        liveLegacyMode = isLegacy;
+      }
+      const last = liveRecords.at(-1);
+      if (last && record.seq !== undefined && last.seq === record.seq) {
+        return; // Deduplicate identical live sequence push
+      }
+      // If STM storage was cleared and restarted at index 1, start a fresh live cycle
+      if (last && record.i === 1 && (last.i > 1 || (record.seq !== undefined && last.seq !== undefined && record.seq > last.seq))) {
+        liveRecords = [];
+        activeSessionId = null;
+        activeSessionSyncedFromBoard = true;
+      }
+
+      liveRecords.push(record);
+      const cap = Number(msg.n) || boardStatus.cap || 32;
+      const storedCount = Number(msg.i) || liveRecords.length;
+      updateStatusCards({ stored: storedCount, cap, seq: record.seq ?? boardStatus.seq });
+
+      if (viewingSessionId === null) {
+        const pct = cap > 0 ? Math.min(100, Math.round((storedCount / cap) * 100)) : 100;
+        setProgress(pct, `Live push received & saving (#${record.seq ?? record.i})...`, `${storedCount} / ${cap}`);
+        scheduleRender();
+      }
+
+      try {
+        const { session } = await persistSessionRecords({
+          recordsToSave: liveRecords,
+          legacy: liveLegacyMode,
+          trigger: 'live-stream',
+          reuseActive: true,
+        });
+        if (viewingSessionId === null) {
+          const pct = cap > 0 ? Math.min(100, Math.round((storedCount / cap) * 100)) : 100;
+          setProgress(pct, `Live push saved to device (#${record.seq ?? record.i})`, `${storedCount} / ${cap}`);
+        }
+        // If auto-clear is ON, board reached capacity, and this session has all records from #1
+        if (
+          prefs.autoClearAfterSave &&
+          activeSessionSyncedFromBoard &&
+          session &&
+          storedCount >= cap &&
+          cap > 0 &&
+          liveRecords.length >= cap &&
+          !otaBusy &&
+          !syncBusy
+        ) {
+          const cleared = await clearBoardAfterVerifiedSave(session.id);
+          if (cleared) {
+            setProgress(100, `Saved full ${cap}/${cap} cycle locally & cleared STM for next cycle.`, `${cap} saved`);
+            activeSessionId = null;
+          }
+        }
+      } catch (err) {
+        log(`WARN: Failed to save live push locally: ${err.message}`);
+      }
+    }
 
     function onTxNotification(ev) {
       const raw = decoder.decode(ev.target.value).replace(/\0/g, '').trim();
@@ -1205,44 +2033,84 @@
         return;
       }
 
+      if (msg.t === 'live') {
+        void handleLivePushMessage(msg);
+        return;
+      }
+
       if (msg.t === 'rec') {
-        const isLegacy = msg.rssi === undefined && msg.dist !== undefined;
-        if (records.length === 0) {
-          legacyMode = isLegacy;
+        if (activeSync) {
+          const { isLegacy, record } = parseIncomingRecord(msg, activeSync.records.length + 1);
+          if (activeSync.records.length === 0) {
+            activeSync.legacy = isLegacy;
+          }
+          activeSync.records.push(record);
+          const total = Number(msg.n) || activeSync.expected || activeSync.records.length;
+          const pct = total > 0 ? Math.min(99, Math.round((activeSync.records.length / total) * 100)) : 99;
+          setProgress(pct, 'Syncing telemetry from STM...', `${activeSync.records.length} / ${total}`);
+          if (viewingSessionId === null) {
+            liveRecords = activeSync.records.slice();
+            liveLegacyMode = activeSync.legacy;
+            scheduleRender();
+          }
+        } else {
+          // Single ad-hoc record (e.g. LATEST button)
+          const { isLegacy, record } = parseIncomingRecord(msg, liveRecords.length + 1);
+          if (liveRecords.length === 0) liveLegacyMode = isLegacy;
+          record.i = liveRecords.length + 1;
+          liveRecords.push(record);
+          viewingSessionId = null;
+          setProgress(100, 'Received latest record from STM & saved locally.', `${liveRecords.length} rec`);
+          scheduleRender();
+          void persistSessionRecords({
+            recordsToSave: liveRecords,
+            legacy: liveLegacyMode,
+            trigger: 'manual-get',
+            reuseActive: true,
+          }).catch((err) => log(`WARN: Local save failed: ${err.message}`));
         }
-        const idx = appendMode ? (records.length + 1) : (Number(msg.i) || (records.length + 1));
-        if (isLegacy) {
-          records.push({
-            i: idx,
-            dist: Number(msg.dist) || 0,
-            moist: Number(msg.moist) || 0,
-            vbat: Number(msg.vbat) || 0,
-            rain: Number(msg.rain) || 0,
+        return;
+      }
+
+      if (msg.t === 'end') {
+        const sent = Number(msg.sent) || 0;
+        const src = msg.src || boardStatus.src || 'FLASH';
+        updateStatusCards({ stored: msg.stored, src });
+
+        if (activeSync) {
+          const s = activeSync;
+          activeSync = null;
+          clearTimeout(s.timer);
+          s.resolve({
+            sent,
+            stored: Number(msg.stored) || 0,
+            cleared: Number(msg.cleared) === 1,
+            src,
+            records: s.records,
+            legacy: s.legacy,
           });
         } else {
-          records.push({
-            i: idx,
-            rssi: Number(msg.rssi) || -100,
-            qual: Number(msg.qual) || 0,
-            vdd: Number(msg.vdd) || 0,
-            pkts: Number(msg.pkts) || 0,
-            conn: Number(msg.conn) === 1,
-          });
+          setProgress(100, `Done: received ${sent} record(s) from ${src}`, `${sent} rec`);
+          scheduleRender();
         }
-        const total = appendMode ? records.length : (Number(msg.n) || records.length);
-        const pct = total > 0 ? Math.round((records.length / total) * 100) : 100;
-        setProgress(pct, 'Receiving records from board...', `${records.length} / ${total}`);
-        scheduleRender();
-      } else if (msg.t === 'end') {
-        const sent = Number(msg.sent) || 0;
-        const src = msg.src || 'FRAM';
-        const clearedNote = msg.cleared ? ' (storage cleared)' : '';
-        setProgress(100, `Done: received ${sent} record(s) from ${src}${clearedNote}`, `${sent} rec`);
+        return;
+      }
+
+      if (msg.t === 'ack') {
+        const ok = Number(msg.ok) === 1;
         updateStatusCards({ stored: msg.stored, src: msg.src });
-        scheduleRender();
-      } else if (msg.t === 'ack') {
-        setProgress(100, `Command ${msg.cmd}: ${msg.ok ? 'OK' : 'Busy/Failed'}`, `${msg.stored} stored`);
-        updateStatusCards({ stored: msg.stored, src: msg.src });
+        if (pendingAckWaiter && pendingAckWaiter.expectedCmd === msg.cmd) {
+          const w = pendingAckWaiter;
+          pendingAckWaiter = null;
+          clearTimeout(w.timer);
+          w.resolve({ cmd: msg.cmd, ok, stored: Number(msg.stored) || 0, src: msg.src });
+        } else {
+          if (msg.cmd === 'CLEAR' && ok) {
+            activeSessionId = null;
+            activeSessionSyncedFromBoard = true;
+          }
+          setProgress(100, `Command ${msg.cmd}: ${ok ? 'OK' : 'Busy/Failed'}`, `${msg.stored} stored`);
+        }
       }
     }
 
@@ -1255,23 +2123,102 @@
       } catch (_) {}
     }
 
-    async function sendDataCmd(opcode, label, resetPlot = false) {
-      if (!dataCtrlChar || otaBusy) return;
-      appendMode = !resetPlot;
-      if (resetPlot) {
-        records = [];
-        selectedIndex = -1;
-        scheduleRender();
+    async function syncTelemetryFromBoard({ trigger = 'manual-get', allowAutoClear = false, switchToLive = true } = {}) {
+      if (!dataCtrlChar || otaBusy) {
+        return { sent: 0, saved: false, cleared: false };
       }
+      if (syncBusy) {
+        throw new Error('Telemetry sync already in progress');
+      }
+
+      syncBusy = true;
+      refreshControlsState();
+      if (switchToLive) {
+        viewingSessionId = null;
+        selectedIndex = -1;
+      }
+
+      const expected = Number(boardStatus.stored) || 32;
+      const timeoutMs = Math.max(10000, expected * 150 + 5000);
+      const { promise, resolve, reject } = makeResolvers();
+      const timer = setTimeout(() => {
+        if (activeSync && activeSync.resolve === resolve) {
+          activeSync = null;
+          reject(new Error('Timed out waiting for STM telemetry sync to complete'));
+        }
+      }, timeoutMs);
+
+      activeSync = {
+        records: [],
+        legacy: false,
+        expected,
+        resolve,
+        reject,
+        timer,
+      };
+
+      try {
+        setProgress(5, `Syncing STM telemetry (${trigger})...`, '');
+        log(`TX DATA CTRL: GET (0x01) [${trigger}]`);
+        await writeDataCtrl(DATA_CMD.GET);
+        const result = await promise;
+
+        liveRecords = result.records;
+        liveLegacyMode = result.legacy;
+        activeSessionSyncedFromBoard = true;
+        renderAllTelemetryViews();
+
+        if (result.records.length === 0) {
+          setProgress(100, 'STM has 0 stored records — listening for live pushes.', '0 rec');
+          return { sent: 0, saved: false, cleared: false };
+        }
+
+        // Durable local save BEFORE any optional STM clear
+        const { session, deduplicated } = await persistSessionRecords({
+          recordsToSave: result.records,
+          legacy: result.legacy,
+          trigger,
+          clearedOnBoard: result.cleared,
+          reuseActive: false,
+          srcOverride: result.src,
+        });
+
+        let clearedNow = result.cleared;
+        if (allowAutoClear && !clearedNow && session && result.sent === result.records.length) {
+          setProgress(95, `Saved ${result.records.length} record(s) locally — clearing STM storage...`, `${result.records.length} saved`);
+          clearedNow = await clearBoardAfterVerifiedSave(session.id);
+          if (clearedNow) {
+            // Next incoming live push belongs to a new STM storage cycle
+            activeSessionId = null;
+          }
+        }
+
+        const dedupNote = deduplicated ? ' (already saved, timestamp refreshed)' : '';
+        const clearNote = clearedNow ? ' · STM storage cleared' : ' · STM storage kept intact';
+        setProgress(100, `Saved ${result.records.length} record(s) from ${result.src} to device${dedupNote}${clearNote}`, `${result.records.length} saved`);
+        log(`Saved ${result.records.length} record(s) locally [${trigger}]${clearNote}`);
+
+        return { sent: result.records.length, saved: true, cleared: clearedNow, session };
+      } catch (err) {
+        log(`SYNC ERROR (${trigger}): ${err.message}`);
+        setProgress(0, `Sync failed: ${err.message}`, 'Error');
+        throw err;
+      } finally {
+        if (activeSync) {
+          clearTimeout(activeSync.timer);
+          activeSync = null;
+        }
+        syncBusy = false;
+        refreshControlsState();
+      }
+    }
+
+    async function sendSimpleDataCmd(opcode, label) {
+      if (!dataCtrlChar || otaBusy || syncBusy) return;
       setProgress(0, `Sending ${label}...`, '');
       log(`TX DATA CTRL: ${label} (0x0${opcode})`);
-      const payload = new Uint8Array([opcode]);
       try {
-        if (typeof dataCtrlChar.writeValueWithResponse === 'function') {
-          await dataCtrlChar.writeValueWithResponse(payload);
-        } else {
-          await dataCtrlChar.writeValue(payload);
-        }
+        await writeDataCtrl(opcode);
       } catch (err) {
         log(`ERROR sending ${label}: ${err.message}`);
         setProgress(0, `Failed to send ${label}: ${err.message}`);
@@ -1442,7 +2389,37 @@
 
     async function runBleOta() {
       const fw = findMatchingFirmware();
-      if (!fw || !otaCtrlChar || !otaDataChar || !currentTargetSlot) return;
+      if (!fw || !otaCtrlChar || !otaDataChar || !currentTargetSlot || syncBusy || otaBusy) return;
+
+      // 0. Pre-OTA Telemetry Backup (runs before entering OTA mode so STM telemetry stays active)
+      if (prefs.autoBackupBeforeOta && dataCtrlChar && dataStatChar) {
+        try {
+          setOtaProgress(0, 'Checking STM telemetry storage before OTA...', 'Backup');
+          const rawStat = await dataStatChar.readValue();
+          const statStr = decoder.decode(rawStat).replace(/\0/g, '').trim();
+          try {
+            updateStatusCards(JSON.parse(statStr));
+          } catch (_) {}
+
+          const stored = Number(boardStatus.stored) || 0;
+          if (stored > 0) {
+            log(`Pre-OTA backup: saving ${stored} stored STM record(s) before flashing...`);
+            setOtaProgress(0, `Backing up ${stored} STM telemetry record(s) to device...`, 'Backup');
+            const backup = await syncTelemetryFromBoard({
+              trigger: 'pre-ota',
+              allowAutoClear: prefs.autoClearAfterSave,
+              switchToLive: false,
+            });
+            log(`Pre-OTA backup complete (${backup.sent} record(s) saved locally).`);
+          } else {
+            log('Pre-OTA backup: 0 stored records on STM, proceeding to OTA.');
+          }
+        } catch (err) {
+          log(`OTA ABORTED: Pre-OTA telemetry backup failed (${err.message}). Toggle off Pre-OTA Backup to force flash.`);
+          setOtaProgress(0, `Pre-OTA backup failed: ${err.message}`, 'Aborted');
+          return;
+        }
+      }
 
       const imageBytes = fw.bytes;
       const totalBytes = imageBytes.length;
@@ -1566,6 +2543,27 @@
 
     /* ==================== BLE CONNECTION ==================== */
 
+    function onGattDisconnected() {
+      log('Device disconnected');
+      rejectAllOtaWaiters('Board disconnected during OTA');
+      rejectPendingTelemetryWaiters('Board disconnected during telemetry sync');
+      server = null;
+      dataCtrlChar = dataTxChar = dataStatChar = null;
+      otaCtrlChar = otaDataChar = otaStatChar = null;
+      currentActiveSlot = '';
+      currentTargetSlot = '';
+      activeSessionId = null;
+      activeSessionSyncedFromBoard = false;
+      otaBusy = false;
+      syncBusy = false;
+      ui.connText.textContent = 'Disconnected';
+      ui.otaTargetPill.textContent = 'Target Slot: —';
+      refreshControlsState();
+      renderAllTelemetryViews();
+      renderHistoryList();
+      setProgress(0, 'Disconnected from board. Saved data remains available offline.');
+    }
+
     async function connectBle() {
       if (!navigator.bluetooth) {
         ui.btWarn.classList.remove('hidden');
@@ -1576,7 +2574,7 @@
         ui.connDot.className = 'dot busy';
         ui.connText.textContent = 'Connecting...';
 
-        device = await navigator.bluetooth.requestDevice({
+        const selectedDevice = await navigator.bluetooth.requestDevice({
           filters: [
             { namePrefix: 'SatWB' },
             { services: [DATA_SVC_UUID] },
@@ -1585,20 +2583,12 @@
           optionalServices: [DATA_SVC_UUID, OTA_SVC_UUID],
         });
 
-        device.addEventListener('gattserverdisconnected', () => {
-          log('Device disconnected');
-          rejectAllOtaWaiters('Board disconnected during OTA');
-          server = null;
-          dataCtrlChar = dataTxChar = dataStatChar = null;
-          otaCtrlChar = otaDataChar = otaStatChar = null;
-          currentActiveSlot = '';
-          currentTargetSlot = '';
-          otaBusy = false;
-          ui.connText.textContent = 'Disconnected';
-          ui.otaTargetPill.textContent = 'Target Slot: —';
-          refreshControlsState();
-          setProgress(0, 'Disconnected from board.');
-        });
+        if (device && device !== selectedDevice) {
+          device.removeEventListener('gattserverdisconnected', onGattDisconnected);
+        }
+        device = selectedDevice;
+        device.removeEventListener('gattserverdisconnected', onGattDisconnected);
+        device.addEventListener('gattserverdisconnected', onGattDisconnected);
 
         log(`Connecting to ${device.name || 'SatWB'}...`);
         server = await device.gatt.connect();
@@ -1622,6 +2612,7 @@
         }
 
         // 2. Connect Telemetry Data Service (19B2...)
+        let initialStored = 0;
         try {
           const dataSvc = await server.getPrimaryService(DATA_SVC_UUID);
           dataCtrlChar = await dataSvc.getCharacteristic(DATA_CTRL_UUID);
@@ -1638,20 +2629,47 @@
           const statStr = decoder.decode(rawStat).replace(/\0/g, '').trim();
           log(`DATA STAT: ${statStr}`);
           try {
-            updateStatusCards(JSON.parse(statStr));
+            const parsed = JSON.parse(statStr);
+            updateStatusCards(parsed);
+            initialStored = Number(parsed.stored) || 0;
           } catch (_) {}
         } catch (err) {
           log(`Telemetry service unavailable: ${err.message}`);
         }
 
+        activeSessionId = null;
+        activeSessionSyncedFromBoard = (initialStored === 0);
+        viewingSessionId = null;
         ui.connText.textContent = `Connected: ${device.name || 'SatWB'}`;
         refreshControlsState();
-        setProgress(0, dataCtrlChar
-          ? 'Connected! Tap Fetch All (GET) for charts or open Firmware Update (OTA).'
-          : 'Connected (OTA only). Open Firmware Update (OTA) to flash v4.0.0-RF.');
+        renderAllTelemetryViews();
+
         setOtaProgress(0, currentTargetSlot
           ? `Ready — select a Slot ${currentTargetSlot} .bin file (or both Slot A + B files).`
           : 'Connected.');
+
+        if (!dataCtrlChar) {
+          setProgress(0, 'Connected (OTA only). Open Firmware Update (OTA) to flash v4.4.0-RF.');
+          return;
+        }
+
+        // 3. Auto-fetch & save STM telemetry on connect
+        if (prefs.autoSyncOnConnect && initialStored > 0) {
+          log(`Auto-sync triggered on connect (${initialStored} stored record(s))`);
+          try {
+            await syncTelemetryFromBoard({
+              trigger: 'auto-connect',
+              allowAutoClear: prefs.autoClearAfterSave,
+              switchToLive: true,
+            });
+          } catch (_) {}
+        } else if (initialStored === 0) {
+          liveRecords = [];
+          renderAllTelemetryViews();
+          setProgress(0, 'Connected! 0 stored records on STM — waiting for live BLE pushes every 10 s.');
+        } else {
+          setProgress(0, `Connected! ${initialStored} stored record(s) ready — tap Sync & Save (GET) or wait for live push.`);
+        }
       } catch (err) {
         log(`Connect cancelled/failed: ${err.message}`);
         ui.connText.textContent = 'Disconnected';
@@ -1660,28 +2678,95 @@
       }
     }
 
-    function exportCsv() {
-      if (records.length === 0) return;
-      const lines = legacyMode
-        ? ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm']
-        : ['record_index,rssi_dbm,link_quality_pct,supply_mv,mode,packets_heard'];
+    /* ==================== EXPORT HELPERS ==================== */
 
-      for (const r of records) {
-        if (legacyMode) {
-          lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain}`);
-        } else {
-          lines.push(`${r.i},${r.rssi},${r.qual},${r.vdd},${r.conn ? 'link' : 'scan'},${r.pkts}`);
-        }
-      }
-      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+    function downloadBlob(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       a.href = url;
-      a.download = `satwb_rf_telemetry_${stamp}.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
     }
+
+    function exportRecordsAsCsv(recs, isLegacy, prefix = 'satwb_rf_telemetry') {
+      if (!recs || recs.length === 0) return;
+      const lines = isLegacy
+        ? ['record_index,distance_mm,moisture,vbat_mv,rainfall_0_1mm,received_at']
+        : ['record_index,rssi_dbm,link_quality_pct,supply_mv,mode,packets_heard,seq,received_at'];
+
+      for (const r of recs) {
+        const ts = r.receivedAt || '';
+        if (isLegacy) {
+          lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain},${ts}`);
+        } else {
+          lines.push(`${r.i},${r.rssi},${r.qual},${r.vdd},${r.conn ? 'link' : 'scan'},${r.pkts},${r.seq ?? ''},${ts}`);
+        }
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      downloadBlob(lines.join('\n') + '\n', 'text/csv;charset=utf-8', `${prefix}_${stamp}.csv`);
+    }
+
+    function exportSessionCsv(sess) {
+      exportRecordsAsCsv(sess.records, !!sess.legacyMode, `satwb_session_${(sess.savedAt || '').slice(0, 10) || 'saved'}`);
+    }
+
+    function exportSessionJson(sess) {
+      const stamp = (sess.savedAt || new Date().toISOString()).replace(/[:.]/g, '-').slice(0, 19);
+      downloadBlob(JSON.stringify(sess, null, 2) + '\n', 'application/json;charset=utf-8', `satwb_session_${stamp}.json`);
+    }
+
+    function exportCurrentViewJson() {
+      const ctx = getDisplayedContext();
+      if (ctx.records.length === 0) return;
+      if (ctx.session) {
+        exportSessionJson(ctx.session);
+        return;
+      }
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        deviceName: (device && device.name) || 'SatWB',
+        fw: boardStatus.fw || '',
+        slot: currentActiveSlot || boardStatus.slot || '',
+        storageSrc: boardStatus.src || '',
+        legacyMode: ctx.legacy,
+        records: ctx.records,
+      };
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      downloadBlob(JSON.stringify(payload, null, 2) + '\n', 'application/json;charset=utf-8', `satwb_telemetry_${stamp}.json`);
+    }
+
+    function exportAllSavedJson() {
+      if (savedSessions.length === 0) return;
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        sessionCount: savedSessions.length,
+        sessions: savedSessions,
+      };
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      downloadBlob(JSON.stringify(payload, null, 2) + '\n', 'application/json;charset=utf-8', `satwb_all_saved_${stamp}.json`);
+    }
+
+    /* ==================== EVENT WIRING & INIT ==================== */
+
+    ui.prefAutoSync.checked = prefs.autoSyncOnConnect;
+    ui.prefPreOtaBackup.checked = prefs.autoBackupBeforeOta;
+    ui.prefAutoClear.checked = prefs.autoClearAfterSave;
+
+    ui.prefAutoSync.addEventListener('change', () => {
+      prefs.autoSyncOnConnect = ui.prefAutoSync.checked;
+      savePrefs();
+    });
+    ui.prefPreOtaBackup.addEventListener('change', () => {
+      prefs.autoBackupBeforeOta = ui.prefPreOtaBackup.checked;
+      savePrefs();
+      updateOtaBackupNotice();
+    });
+    ui.prefAutoClear.addEventListener('change', () => {
+      prefs.autoClearAfterSave = ui.prefAutoClear.checked;
+      savePrefs();
+    });
 
     ui.btnConnect.addEventListener('click', connectBle);
     ui.btnDisconnect.addEventListener('click', () => {
@@ -1689,20 +2774,54 @@
         device.gatt.disconnect();
       }
     });
-    ui.btnGet.addEventListener('click', () => sendDataCmd(DATA_CMD.GET, 'GET', true));
-    ui.btnGetClear.addEventListener('click', () => sendDataCmd(DATA_CMD.GET_CLEAR, 'GET_CLEAR', true));
-    ui.btnLatest.addEventListener('click', () => sendDataCmd(DATA_CMD.LATEST, 'LATEST', false));
-    ui.btnSample.addEventListener('click', () => sendDataCmd(DATA_CMD.SAMPLE, 'SAMPLE', false));
-    ui.btnStatus.addEventListener('click', () => sendDataCmd(DATA_CMD.STATUS, 'STATUS', false));
-    ui.btnClearBoard.addEventListener('click', () => sendDataCmd(DATA_CMD.CLEAR, 'CLEAR', false));
-    ui.btnCsv.addEventListener('click', exportCsv);
-    ui.btnClearView.addEventListener('click', () => {
-      records = [];
+    ui.btnReturnLive.addEventListener('click', () => {
+      viewingSessionId = null;
       selectedIndex = -1;
-      renderCharts();
-      renderTable();
-      setProgress(0, 'Cleared local chart view (board storage untouched).');
+      renderAllTelemetryViews();
+      renderHistoryList();
     });
+
+    ui.btnGet.addEventListener('click', () => {
+      void syncTelemetryFromBoard({ trigger: 'manual-get', allowAutoClear: prefs.autoClearAfterSave, switchToLive: true }).catch(() => {});
+    });
+    ui.btnGetClear.addEventListener('click', () => {
+      void syncTelemetryFromBoard({ trigger: 'manual-get', allowAutoClear: true, switchToLive: true }).catch(() => {});
+    });
+    ui.btnLatest.addEventListener('click', () => sendSimpleDataCmd(DATA_CMD.LATEST, 'LATEST'));
+    ui.btnSample.addEventListener('click', () => sendSimpleDataCmd(DATA_CMD.SAMPLE, 'SAMPLE'));
+    ui.btnStatus.addEventListener('click', () => sendSimpleDataCmd(DATA_CMD.STATUS, 'STATUS'));
+    ui.btnClearBoard.addEventListener('click', () => sendSimpleDataCmd(DATA_CMD.CLEAR, 'CLEAR'));
+
+    ui.btnCsv.addEventListener('click', () => {
+      const ctx = getDisplayedContext();
+      exportRecordsAsCsv(ctx.records, ctx.legacy);
+    });
+    ui.btnJson.addEventListener('click', exportCurrentViewJson);
+    ui.btnClearView.addEventListener('click', () => {
+      liveRecords = [];
+      selectedIndex = -1;
+      renderAllTelemetryViews();
+      setProgress(0, 'Cleared live chart view (saved device history & STM storage untouched).');
+    });
+
+    ui.btnExportAllJson.addEventListener('click', exportAllSavedJson);
+    ui.btnDeleteAllSaved.addEventListener('click', async () => {
+      if (!confirm(`Delete all ${savedSessions.length} saved telemetry session(s) from this device?`)) {
+        return;
+      }
+      try {
+        await dbClearAllSessions();
+        savedSessions = [];
+        viewingSessionId = null;
+        activeSessionId = null;
+        renderHistoryList();
+        renderAllTelemetryViews();
+        log('Deleted all locally saved telemetry sessions.');
+      } catch (err) {
+        log(`ERROR clearing saved history: ${err.message}`);
+      }
+    });
+
     ui.btnFlashOta.addEventListener('click', runBleOta);
     ui.btnAbortOta.addEventListener('click', () => { otaAbortRequested = true; });
 
@@ -1714,7 +2833,22 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    renderCharts();
+    async function initLocalStorage() {
+      try {
+        savedSessions = await dbGetAllSessions();
+        renderHistoryList();
+        if (savedSessions.length > 0 && liveRecords.length === 0) {
+          viewingSessionId = savedSessions[0].id;
+          log(`Loaded ${savedSessions.length} saved session(s) from device storage.`);
+        }
+      } catch (err) {
+        log(`Local IndexedDB storage unavailable: ${err.message}`);
+      }
+      renderAllTelemetryViews();
+      updateOtaBackupNotice();
+    }
+
+    void initLocalStorage();
   </script>
 </body>
 </html>
