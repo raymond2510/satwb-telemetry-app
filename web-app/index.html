@@ -368,6 +368,105 @@
       gap: 12px;
     }
 
+    .chart-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      min-height: 30px;
+      border-radius: 7px;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    .range-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .range-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      flex: 1 1 190px;
+    }
+
+    .range-field input[type="datetime-local"] {
+      font: inherit;
+      font-size: 0.84rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      min-height: 38px;
+    }
+
+    .range-field input[type="datetime-local"]:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+    }
+
+    .history-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
     .chart-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -780,6 +879,54 @@
         </div>
       </section>
 
+      <section class="card chart-controls" aria-label="Chart timeline and timestamp options">
+        <div class="control-row">
+          <div class="control-group">
+            <span class="control-label">Chart Data</span>
+            <div class="seg-group" role="group" aria-label="Chart data scope">
+              <button type="button" id="btnScopeCombined" class="seg-btn" aria-pressed="true">Combined (Old + Live)</button>
+              <button type="button" id="btnScopeLive" class="seg-btn" aria-pressed="false">Live Only</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">X-Axis</span>
+            <div class="seg-group" role="group" aria-label="Chart X-axis display">
+              <button type="button" id="btnAxisTimestamp" class="seg-btn" aria-pressed="true">Timestamp</button>
+              <button type="button" id="btnAxisIndex" class="seg-btn" aria-pressed="false">Record #</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <span class="control-label">Time Window</span>
+            <div class="seg-group" role="group" aria-label="Timestamp filter preset">
+              <button type="button" class="seg-btn" data-range="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-range="15m" aria-pressed="false">15m</button>
+              <button type="button" class="seg-btn" data-range="1h" aria-pressed="false">1h</button>
+              <button type="button" class="seg-btn" data-range="24h" aria-pressed="false">24h</button>
+              <button type="button" class="seg-btn" data-range="custom" aria-pressed="false">Custom</button>
+            </div>
+          </div>
+          <span class="pill" id="timeRangeSummary">All timestamps</span>
+        </div>
+
+        <div class="range-row hidden" id="customRangeRow">
+          <label class="range-field">
+            From timestamp
+            <input type="datetime-local" id="tsFrom" step="1">
+          </label>
+          <label class="range-field">
+            To timestamp
+            <input type="datetime-local" id="tsTo" step="1">
+          </label>
+          <div class="btn-row">
+            <button type="button" id="btnResetRange" class="sm">Reset</button>
+          </div>
+        </div>
+      </section>
+
       <section aria-label="Telemetry line charts">
         <div class="charts-grid" id="chartsGrid"></div>
       </section>
@@ -788,6 +935,8 @@
         <div class="card-head">
           <h2>Saved Device History (Offline Storage)</h2>
           <div class="btn-row">
+            <button id="btnIncludeAllSaved" class="sm" disabled>Include All</button>
+            <button id="btnExcludeAllSaved" class="sm" disabled>None</button>
             <button id="btnExportAllJson" class="sm" disabled>Export All JSON</button>
             <button id="btnDeleteAllSaved" class="sm danger" disabled>Delete All Saved</button>
           </div>
@@ -943,6 +1092,8 @@
       autoSyncOnConnect: true,
       autoBackupBeforeOta: true,
       autoClearAfterSave: false,
+      chartScope: 'combined',
+      xAxisMode: 'timestamp',
     };
 
     const RF_METRICS = [
@@ -974,10 +1125,14 @@
     let prefs = loadPrefs();
     let dbPromise = null;
     let savedSessions = [];
-    let viewingSessionId = null; // null => Live view; string => archived session ID
+    let viewingSessionId = null; // null => Combined/Live view; string => single archived session ID
     let activeSessionId = null;  // IndexedDB session ID bound to current BLE connection cycle
     let activeSessionSyncedFromBoard = false;
     let persistQueue = Promise.resolve();
+    let excludedSessionIds = new Set(); // Sessions unchecked from Combined chart
+    let timeRangeMode = 'all';   // 'all' | '15m' | '1h' | '24h' | 'custom'
+    let customFromMs = null;
+    let customToMs = null;
 
     // Live Telemetry state
     let dataCtrlChar = null;
@@ -1032,8 +1187,19 @@
       btnCsv: $('btnCsv'),
       btnJson: $('btnJson'),
       btnClearView: $('btnClearView'),
+      btnIncludeAllSaved: $('btnIncludeAllSaved'),
+      btnExcludeAllSaved: $('btnExcludeAllSaved'),
       btnExportAllJson: $('btnExportAllJson'),
       btnDeleteAllSaved: $('btnDeleteAllSaved'),
+      btnScopeCombined: $('btnScopeCombined'),
+      btnScopeLive: $('btnScopeLive'),
+      btnAxisTimestamp: $('btnAxisTimestamp'),
+      btnAxisIndex: $('btnAxisIndex'),
+      timeRangeSummary: $('timeRangeSummary'),
+      customRangeRow: $('customRangeRow'),
+      tsFrom: $('tsFrom'),
+      tsTo: $('tsTo'),
+      btnResetRange: $('btnResetRange'),
       stFw: $('stFw'),
       stSlot: $('stSlot'),
       stSrc: $('stSrc'),
@@ -1130,6 +1296,8 @@
           autoSyncOnConnect: parsed.autoSyncOnConnect !== false,
           autoBackupBeforeOta: parsed.autoBackupBeforeOta !== false,
           autoClearAfterSave: parsed.autoClearAfterSave === true,
+          chartScope: parsed.chartScope === 'live' ? 'live' : 'combined',
+          xAxisMode: parsed.xAxisMode === 'index' ? 'index' : 'timestamp',
         };
       } catch (_) {
         return { ...DEFAULT_PREFS };
@@ -1347,6 +1515,9 @@
 
     function renderHistoryList() {
       updateSavedSummaryStat();
+      ui.btnIncludeAllSaved.disabled = savedSessions.length === 0;
+      ui.btnExcludeAllSaved.disabled = savedSessions.length === 0;
+
       if (savedSessions.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'history-empty';
@@ -1360,6 +1531,28 @@
         const item = document.createElement('div');
         const isSelected = viewingSessionId === sess.id || (viewingSessionId === null && activeSessionId === sess.id);
         item.className = 'history-item' + (isSelected ? ' active' : '');
+
+        const leftRow = document.createElement('div');
+        leftRow.style.display = 'flex';
+        leftRow.style.alignItems = 'center';
+        leftRow.style.gap = '10px';
+        leftRow.style.minWidth = '0';
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'history-check';
+        chk.checked = !excludedSessionIds.has(sess.id);
+        chk.title = 'Include this saved session in Combined chart';
+        chk.setAttribute('aria-label', `Include session from ${formatShortTime(sess.updatedAt || sess.savedAt)} in Combined chart`);
+        chk.addEventListener('change', () => {
+          if (chk.checked) {
+            excludedSessionIds.delete(sess.id);
+          } else {
+            excludedSessionIds.add(sess.id);
+          }
+          selectedIndex = -1;
+          renderAllTelemetryViews();
+        });
 
         const meta = document.createElement('div');
         meta.className = 'history-meta';
@@ -1399,6 +1592,7 @@
 
         meta.appendChild(top);
         meta.appendChild(sub);
+        leftRow.append(chk, meta);
 
         const actions = document.createElement('div');
         actions.className = 'btn-row';
@@ -1430,6 +1624,7 @@
         btnDel.addEventListener('click', async () => {
           try {
             await dbDeleteSession(sess.id);
+            excludedSessionIds.delete(sess.id);
             if (viewingSessionId === sess.id) viewingSessionId = null;
             if (activeSessionId === sess.id) activeSessionId = null;
             savedSessions = await dbGetAllSessions();
@@ -1442,7 +1637,7 @@
         });
 
         actions.append(btnLoad, btnCsv, btnJson, btnDel);
-        item.append(meta, actions);
+        item.append(leftRow, actions);
         frag.appendChild(item);
       }
 
@@ -1474,24 +1669,248 @@
       ui.otaProgPct.textContent = rightText;
     }
 
+    function parseTimestampMs(isoOrNum) {
+      if (typeof isoOrNum === 'number' && Number.isFinite(isoOrNum)) {
+        return isoOrNum;
+      }
+      if (typeof isoOrNum === 'string' && isoOrNum) {
+        const ms = Date.parse(isoOrNum);
+        if (Number.isFinite(ms)) return ms;
+      }
+      return NaN;
+    }
+
+    function enrichSessionRecords(recs, fallbackAnchorIso, intervalSec, originLabel) {
+      if (!recs || recs.length === 0) return [];
+      const intervalMs = (Number(intervalSec) > 0 ? Number(intervalSec) : 10) * 1000;
+      const parsedMs = recs.map((r) => parseTimestampMs(r.sampleAt || r.receivedAt));
+      const validMs = parsedMs.filter((t) => Number.isFinite(t));
+      const fallbackMs = parseTimestampMs(fallbackAnchorIso) || Date.now();
+
+      let isBatchBurst = false;
+      let anchorMs = fallbackMs;
+      if (validMs.length > 0) {
+        const minT = Math.min(...validMs);
+        const maxT = Math.max(...validMs);
+        anchorMs = maxT;
+        if (recs.length > 1 && (maxT - minT) < 3000) {
+          isBatchBurst = true;
+        }
+      }
+
+      return recs.map((r, idx) => {
+        let tsMs = parsedMs[idx];
+        if (!Number.isFinite(tsMs) || isBatchBurst) {
+          tsMs = anchorMs - (recs.length - 1 - idx) * intervalMs;
+        }
+        return {
+          ...r,
+          tsMs,
+          sampleAt: new Date(tsMs).toISOString(),
+          origin: originLabel,
+        };
+      });
+    }
+
+    function formatAxisTimestamp(ms, multiDay) {
+      if (!Number.isFinite(ms)) return '—';
+      try {
+        const d = new Date(ms);
+        if (multiDay) {
+          return new Intl.DateTimeFormat(undefined, {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).format(d);
+        }
+        return new Intl.DateTimeFormat(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(d);
+      } catch (_) {
+        return '—';
+      }
+    }
+
+    function formatFullTimestamp(ms) {
+      if (!Number.isFinite(ms)) return '—';
+      try {
+        return new Intl.DateTimeFormat(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(new Date(ms));
+      } catch (_) {
+        return new Date(ms).toISOString();
+      }
+    }
+
+    function toDatetimeLocalValue(ms) {
+      if (!Number.isFinite(ms)) return '';
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function isMultiDaySpan(recs) {
+      if (!recs || recs.length < 2) return false;
+      const first = new Date(recs[0].tsMs);
+      const last = new Date(recs[recs.length - 1].tsMs);
+      return first.getFullYear() !== last.getFullYear() ||
+        first.getMonth() !== last.getMonth() ||
+        first.getDate() !== last.getDate();
+    }
+
     function getDisplayedContext() {
+      let rawRecords = [];
+      let legacy = false;
+      let isArchive = false;
+      let isCombined = false;
+      let mergedSessionCount = 0;
+      let hasLivePart = false;
+      let session = null;
+      let rawBreaks = [];
+
       if (viewingSessionId) {
         const sess = savedSessions.find((s) => s.id === viewingSessionId);
         if (sess) {
-          return {
-            records: sess.records || [],
-            legacy: !!sess.legacyMode,
-            isArchive: true,
-            session: sess,
-          };
+          isArchive = true;
+          session = sess;
+          legacy = !!sess.legacyMode;
+          rawRecords = enrichSessionRecords(
+            sess.records || [],
+            sess.updatedAt || sess.savedAt,
+            10,
+            'Saved'
+          );
+          mergedSessionCount = 1;
+        } else {
+          viewingSessionId = null;
         }
-        viewingSessionId = null;
       }
+
+      if (!isArchive) {
+        if (prefs.chartScope === 'combined') {
+          const included = savedSessions.filter((s) => !excludedSessionIds.has(s.id));
+          if (liveRecords.length > 0) {
+            legacy = liveLegacyMode;
+          } else if (included.length > 0) {
+            legacy = !!included[0].legacyMode;
+          }
+
+          const matchingSaved = included
+            .filter((s) => !!s.legacyMode === legacy)
+            .filter((s) => !(liveRecords.length > 0 && activeSessionId && s.id === activeSessionId))
+            .toSorted((a, b) => String(a.savedAt || a.updatedAt).localeCompare(String(b.savedAt || b.updatedAt)));
+
+          const combined = [];
+          for (const s of matchingSaved) {
+            const enriched = enrichSessionRecords(
+              s.records || [],
+              s.updatedAt || s.savedAt,
+              10,
+              'Saved'
+            );
+            if (enriched.length > 0) {
+              if (combined.length > 0) rawBreaks.push(combined.length);
+              combined.push(...enriched);
+              mergedSessionCount++;
+            }
+          }
+
+          if (liveRecords.length > 0) {
+            const liveEnriched = enrichSessionRecords(
+              liveRecords,
+              new Date().toISOString(),
+              boardStatus.int_s || 10,
+              'Live'
+            );
+            if (combined.length > 0) rawBreaks.push(combined.length);
+            combined.push(...liveEnriched);
+            hasLivePart = true;
+            mergedSessionCount++;
+          }
+
+          rawRecords = combined;
+          isCombined = true;
+        } else {
+          legacy = liveLegacyMode;
+          rawRecords = enrichSessionRecords(
+            liveRecords,
+            new Date().toISOString(),
+            boardStatus.int_s || 10,
+            'Live'
+          );
+          hasLivePart = rawRecords.length > 0;
+          mergedSessionCount = hasLivePart ? 1 : 0;
+        }
+
+        if (activeSessionId) {
+          session = savedSessions.find((s) => s.id === activeSessionId) || null;
+        }
+      }
+
+      rawRecords.sort((a, b) => a.tsMs - b.tsMs);
+      for (let idx = 0; idx < rawRecords.length; idx++) {
+        rawRecords[idx].i = idx + 1;
+      }
+
+      const unfilteredCount = rawRecords.length;
+      const rangeMinMs = unfilteredCount > 0 ? rawRecords[0].tsMs : null;
+      const rangeMaxMs = unfilteredCount > 0 ? rawRecords[unfilteredCount - 1].tsMs : null;
+
+      let filtered = rawRecords;
+      let filteredBreaks = rawBreaks;
+
+      if (unfilteredCount > 0 && timeRangeMode !== 'all') {
+        let minCut = -Infinity;
+        let maxCut = Infinity;
+        if (timeRangeMode === '15m') {
+          minCut = rangeMaxMs - 15 * 60 * 1000;
+        } else if (timeRangeMode === '1h') {
+          minCut = rangeMaxMs - 60 * 60 * 1000;
+        } else if (timeRangeMode === '24h') {
+          minCut = rangeMaxMs - 24 * 60 * 60 * 1000;
+        } else if (timeRangeMode === 'custom') {
+          if (Number.isFinite(customFromMs)) minCut = customFromMs;
+          if (Number.isFinite(customToMs)) maxCut = customToMs;
+        }
+
+        const breakSet = new Set(rawBreaks);
+        const remapped = [];
+        const newBreaks = [];
+        for (let idx = 0; idx < rawRecords.length; idx++) {
+          const rec = rawRecords[idx];
+          if (rec.tsMs >= minCut && rec.tsMs <= maxCut) {
+            if (remapped.length > 0 && breakSet.has(idx)) {
+              newBreaks.push(remapped.length);
+            }
+            remapped.push(rec);
+          }
+        }
+        filtered = remapped;
+        filteredBreaks = newBreaks;
+      }
+
       return {
-        records: liveRecords,
-        legacy: liveLegacyMode,
-        isArchive: false,
-        session: activeSessionId ? (savedSessions.find((s) => s.id === activeSessionId) || null) : null,
+        records: filtered,
+        unfilteredCount,
+        legacy,
+        isArchive,
+        isCombined,
+        mergedSessionCount,
+        hasLivePart,
+        session,
+        sessionBreaks: filteredBreaks,
+        rangeMinMs,
+        rangeMaxMs,
       };
     }
 
@@ -1617,7 +2036,7 @@
       }
     }
 
-    function buildChartSvg(metric, data) {
+    function buildChartSvg(metric, data, opts = {}) {
       const W = 420;
       const H = 190;
       const padL = 50;
@@ -1626,6 +2045,9 @@
       const padB = 26;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      const sessionBreaks = Array.isArray(opts.sessionBreaks) ? opts.sessionBreaks : [];
+      const useTsAxis = (opts.xAxisMode || 'timestamp') === 'timestamp';
+      const multiDay = !!opts.multiDay;
 
       const vals = data.map((r) => r[metric.key]);
       let minV = Math.min(...vals);
@@ -1659,6 +2081,8 @@
         v: r[metric.key],
         idx,
         recNum: r.i,
+        tsMs: r.tsMs,
+        origin: r.origin || '',
       }));
 
       const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -1678,13 +2102,23 @@
         );
       }
 
+      const breakLines = sessionBreaks
+        .filter((bIdx) => bIdx > 0 && bIdx < pts.length)
+        .map((bIdx) => {
+          const bx = ((pts[bIdx - 1].x + pts[bIdx].x) / 2).toFixed(1);
+          return `<line x1="${bx}" y1="${padT}" x2="${bx}" y2="${padT + plotH}" stroke="var(--muted)" stroke-opacity="0.45" stroke-dasharray="4 3" stroke-width="1"/>`;
+        })
+        .join('');
+
       const xLabels = [];
-      const labelCount = Math.min(5, data.length);
+      const labelCount = Math.min(useTsAxis ? (multiDay ? 3 : 4) : 5, data.length);
       for (let k = 0; k < labelCount; k++) {
         const idx = labelCount === 1 ? 0 : Math.round((k / (labelCount - 1)) * (data.length - 1));
         const p = pts[idx];
+        const txt = useTsAxis ? formatAxisTimestamp(p.tsMs, multiDay) : `#${p.recNum}`;
+        const anchor = labelCount === 1 ? 'middle' : (k === 0 ? 'start' : (k === labelCount - 1 ? 'end' : 'middle'));
         xLabels.push(
-          `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="10">#${p.recNum}</text>`
+          `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="9.5">${txt}</text>`
         );
       }
 
@@ -1697,9 +2131,11 @@
         return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${metric.colorVar}" stroke="var(--surface)" stroke-width="1.5" data-idx="${p.idx}"/>`;
       }).join('');
 
-      const hitTargets = pts.map((p) =>
-        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent" data-idx="${p.idx}" style="cursor:pointer"><title>#${p.recNum}: ${p.v} ${metric.unit}</title></circle>`
-      ).join('');
+      const hitTargets = pts.map((p) => {
+        const tsTxt = formatFullTimestamp(p.tsMs);
+        const origTxt = p.origin ? ` [${p.origin}]` : '';
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent" data-idx="${p.idx}" style="cursor:pointer"><title>#${p.recNum} (${tsTxt}${origTxt}): ${p.v} ${metric.unit}</title></circle>`;
+      }).join('');
 
       const guide = selectedIndex >= 0 && selectedIndex < pts.length
         ? `<line x1="${pts[selectedIndex].x.toFixed(1)}" y1="${padT}" x2="${pts[selectedIndex].x.toFixed(1)}" y2="${padT + plotH}" stroke="${metric.colorVar}" stroke-opacity="0.45" stroke-width="1.5"/>`
@@ -1714,6 +2150,7 @@
             </linearGradient>
           </defs>
           ${gridLines.join('')}
+          ${breakLines}
           ${xLabels.join('')}
           ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})"/>` : ''}
           ${guide}
@@ -1724,53 +2161,96 @@
       `;
     }
 
+    function updateChartControlUi(ctx) {
+      ui.btnScopeCombined.setAttribute('aria-pressed', prefs.chartScope === 'combined' ? 'true' : 'false');
+      ui.btnScopeLive.setAttribute('aria-pressed', prefs.chartScope === 'live' ? 'true' : 'false');
+      ui.btnAxisTimestamp.setAttribute('aria-pressed', prefs.xAxisMode === 'timestamp' ? 'true' : 'false');
+      ui.btnAxisIndex.setAttribute('aria-pressed', prefs.xAxisMode === 'index' ? 'true' : 'false');
+
+      for (const btn of document.querySelectorAll('[data-range]')) {
+        btn.setAttribute('aria-pressed', btn.dataset.range === timeRangeMode ? 'true' : 'false');
+      }
+      ui.customRangeRow.classList.toggle('hidden', timeRangeMode !== 'custom');
+
+      if (ctx.records.length > 0) {
+        const firstTs = formatFullTimestamp(ctx.records[0].tsMs);
+        const lastTs = formatFullTimestamp(ctx.records[ctx.records.length - 1].tsMs);
+        ui.timeRangeSummary.textContent = (firstTs === lastTs) ? firstTs : `${firstTs} → ${lastTs}`;
+      } else if (ctx.unfilteredCount > 0) {
+        ui.timeRangeSummary.textContent = '0 records in selected window';
+      } else {
+        ui.timeRangeSummary.textContent = 'All timestamps';
+      }
+    }
+
     function renderCharts() {
       const ctx = getDisplayedContext();
       const recs = ctx.records;
       const count = recs.length;
       const metrics = ctx.legacy ? LEGACY_METRICS : RF_METRICS;
       const connected = !!(server && server.connected);
+      const multiDay = isMultiDaySpan(recs);
+
+      updateChartControlUi(ctx);
 
       if (ctx.isArchive && ctx.session) {
         ui.viewModePill.textContent = 'Saved Session';
         ui.viewModePill.className = 'pill brand';
         ui.archiveBanner.classList.remove('hidden');
         ui.archiveBannerText.textContent =
-          `Viewing saved session from ${formatShortTime(ctx.session.updatedAt || ctx.session.savedAt)} (${ctx.session.records.length} rec · ${ctx.session.fw || 'SatWB'}).`;
-        ui.btnReturnLive.classList.toggle('hidden', !connected && liveRecords.length === 0);
+          `Viewing single saved session from ${formatShortTime(ctx.session.updatedAt || ctx.session.savedAt)} (${ctx.session.records.length} rec · ${ctx.session.fw || 'SatWB'}).`;
+        ui.btnReturnLive.classList.remove('hidden');
         ui.recordsHeading.textContent = `Saved Records (${ctx.session.deviceName || 'SatWB'})`;
+      } else if (ctx.isCombined) {
+        ui.archiveBanner.classList.add('hidden');
+        if (connected) {
+          ui.viewModePill.textContent = ctx.mergedSessionCount > 1 ? `Combined (${ctx.mergedSessionCount} sess) · Live` : 'Combined · Live';
+          ui.viewModePill.className = 'pill ok';
+        } else if (ctx.unfilteredCount > 0) {
+          ui.viewModePill.textContent = `Combined (${ctx.mergedSessionCount} sess)`;
+          ui.viewModePill.className = 'pill brand';
+        } else {
+          ui.viewModePill.textContent = 'Offline';
+          ui.viewModePill.className = 'pill';
+        }
+        ui.recordsHeading.textContent = 'Combined Telemetry Records (Old + Live)';
       } else {
         ui.archiveBanner.classList.add('hidden');
         if (connected) {
           ui.viewModePill.textContent = 'Live Connected';
           ui.viewModePill.className = 'pill ok';
         } else if (count > 0) {
-          ui.viewModePill.textContent = 'Last Session';
+          ui.viewModePill.textContent = 'Live Session';
           ui.viewModePill.className = 'pill';
         } else {
           ui.viewModePill.textContent = 'Offline';
           ui.viewModePill.className = 'pill';
         }
-        ui.recordsHeading.textContent = 'Telemetry Records';
+        ui.recordsHeading.textContent = 'Live Telemetry Records';
       }
 
-      ui.rxCountPill.textContent = `${count} plotted`;
+      ui.rxCountPill.textContent = (ctx.unfilteredCount > count)
+        ? `${count} / ${ctx.unfilteredCount} plotted`
+        : `${count} plotted`;
       ui.btnCsv.disabled = count === 0;
       ui.btnJson.disabled = count === 0;
-      ui.btnClearView.disabled = count === 0 || ctx.isArchive;
+      ui.btnClearView.disabled = liveRecords.length === 0 || ctx.isArchive;
 
       if (selectedIndex >= count) selectedIndex = count - 1;
       updateTableHeaders(ctx.legacy);
 
       ui.chartsGrid.innerHTML = metrics.map((m) => {
         if (count === 0) {
+          const emptyMsg = ctx.unfilteredCount > 0
+            ? 'No records match this timestamp window. Choose <strong>All</strong> or widen the range.'
+            : 'Connect to SatWB for auto-sync &amp; live push, or include saved sessions below.';
           return `
             <article class="chart-card">
               <div class="chart-top">
                 <div class="chart-title"><span class="swatch" style="background:${m.colorVar}"></span>${m.title}</div>
                 <div class="chart-latest">—</div>
               </div>
-              <div class="chart-empty">Connect to SatWB for auto-sync &amp; live push, or choose a saved session below.</div>
+              <div class="chart-empty">${emptyMsg}</div>
             </article>
           `;
         }
@@ -1781,10 +2261,12 @@
         const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
         const focusIdx = selectedIndex >= 0 ? selectedIndex : count - 1;
         const focusRec = recs[focusIdx];
+        const focusOrigin = focusRec.origin ? ` · ${focusRec.origin}` : '';
         const focusMode = (!ctx.legacy && focusRec.conn !== undefined)
-          ? (focusRec.conn ? ' · Link' : ` · Scan (${focusRec.pkts} pkts)`)
+          ? (focusRec.conn ? ' · Link' : ` · Scan (${focusRec.pkts})`)
           : '';
-        const focusLabel = (selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest') + focusMode;
+        const focusTs = formatFullTimestamp(focusRec.tsMs);
+        const focusLabel = (selectedIndex >= 0 ? `#${focusRec.i}` : 'Latest') + ` (${focusTs})` + focusOrigin + focusMode;
 
         return `
           <article class="chart-card">
@@ -1796,7 +2278,7 @@
               <span>${focusLabel}</span>
               <span>Min ${minV} · Avg ${avgV} · Max ${maxV}</span>
             </div>
-            ${buildChartSvg(m, recs)}
+            ${buildChartSvg(m, recs, { xAxisMode: prefs.xAxisMode, multiDay, sessionBreaks: ctx.sessionBreaks })}
           </article>
         `;
       }).join('');
@@ -1805,13 +2287,14 @@
     function renderTable() {
       const ctx = getDisplayedContext();
       const recs = ctx.records;
+      const multiDay = isMultiDaySpan(recs);
       if (recs.length === 0) {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
         th.scope = 'row';
         th.textContent = '—';
         tr.appendChild(th);
-        for (const txt of ['No data yet', '—', '—', '—']) {
+        for (const txt of [ctx.unfilteredCount > 0 ? 'No records in time window' : 'No data yet', '—', '—', '—']) {
           const td = document.createElement('td');
           td.textContent = txt;
           tr.appendChild(td);
@@ -1825,12 +2308,13 @@
         const tr = document.createElement('tr');
         const th = document.createElement('th');
         th.scope = 'row';
-        th.textContent = `#${r.i}`;
+        th.textContent = `#${r.i} · ${formatAxisTimestamp(r.tsMs, multiDay)}`;
         tr.appendChild(th);
 
+        const modeTxt = r.conn ? 'Link (Conn)' : `Scan (${r.pkts} pkts)`;
         const cols = ctx.legacy
           ? [r.dist, r.moist, r.vbat, r.rain]
-          : [`${r.rssi} dBm`, `${r.qual}%`, `${r.vdd} mV`, r.conn ? 'Link (Conn)' : `Scan (${r.pkts} pkts)`];
+          : [`${r.rssi} dBm`, `${r.qual}%`, `${r.vdd} mV`, r.origin ? `${r.origin} · ${modeTxt}` : modeTxt];
 
         for (const val of cols) {
           const td = document.createElement('td');
@@ -2697,7 +3181,7 @@
         : ['record_index,rssi_dbm,link_quality_pct,supply_mv,mode,packets_heard,seq,received_at'];
 
       for (const r of recs) {
-        const ts = r.receivedAt || '';
+        const ts = r.sampleAt || r.receivedAt || '';
         if (isLegacy) {
           lines.push(`${r.i},${r.dist},${r.moist},${r.vbat},${r.rain},${ts}`);
         } else {
@@ -2781,6 +3265,99 @@
       renderHistoryList();
     });
 
+    ui.btnScopeCombined.addEventListener('click', () => {
+      prefs.chartScope = 'combined';
+      savePrefs();
+      viewingSessionId = null;
+      selectedIndex = -1;
+      renderAllTelemetryViews();
+      renderHistoryList();
+    });
+
+    ui.btnScopeLive.addEventListener('click', () => {
+      prefs.chartScope = 'live';
+      savePrefs();
+      viewingSessionId = null;
+      selectedIndex = -1;
+      renderAllTelemetryViews();
+      renderHistoryList();
+    });
+
+    ui.btnAxisTimestamp.addEventListener('click', () => {
+      prefs.xAxisMode = 'timestamp';
+      savePrefs();
+      renderCharts();
+    });
+
+    ui.btnAxisIndex.addEventListener('click', () => {
+      prefs.xAxisMode = 'index';
+      savePrefs();
+      renderCharts();
+    });
+
+    for (const btn of document.querySelectorAll('[data-range]')) {
+      btn.addEventListener('click', () => {
+        const nextRange = btn.dataset.range;
+        timeRangeMode = nextRange;
+        if (nextRange === 'custom') {
+          const ctx = getDisplayedContext();
+          if (customFromMs === null && Number.isFinite(ctx.rangeMinMs)) {
+            customFromMs = ctx.rangeMinMs;
+          }
+          if (customToMs === null && Number.isFinite(ctx.rangeMaxMs)) {
+            customToMs = ctx.rangeMaxMs;
+          }
+          if (Number.isFinite(customFromMs)) ui.tsFrom.value = toDatetimeLocalValue(customFromMs);
+          if (Number.isFinite(customToMs)) ui.tsTo.value = toDatetimeLocalValue(customToMs);
+        }
+        selectedIndex = -1;
+        renderAllTelemetryViews();
+      });
+    }
+
+    function applyCustomDatetimeInputs() {
+      const fromParsed = ui.tsFrom.value ? Date.parse(ui.tsFrom.value) : NaN;
+      const toParsed = ui.tsTo.value ? Date.parse(ui.tsTo.value) : NaN;
+      customFromMs = Number.isFinite(fromParsed) ? fromParsed : null;
+      customToMs = Number.isFinite(toParsed) ? toParsed : null;
+      timeRangeMode = 'custom';
+      selectedIndex = -1;
+      renderAllTelemetryViews();
+    }
+
+    ui.tsFrom.addEventListener('change', applyCustomDatetimeInputs);
+    ui.tsTo.addEventListener('change', applyCustomDatetimeInputs);
+
+    ui.btnResetRange.addEventListener('click', () => {
+      customFromMs = null;
+      customToMs = null;
+      ui.tsFrom.value = '';
+      ui.tsTo.value = '';
+      timeRangeMode = 'all';
+      selectedIndex = -1;
+      renderAllTelemetryViews();
+    });
+
+    ui.btnIncludeAllSaved.addEventListener('click', () => {
+      excludedSessionIds.clear();
+      viewingSessionId = null;
+      prefs.chartScope = 'combined';
+      savePrefs();
+      selectedIndex = -1;
+      renderHistoryList();
+      renderAllTelemetryViews();
+    });
+
+    ui.btnExcludeAllSaved.addEventListener('click', () => {
+      for (const s of savedSessions) {
+        excludedSessionIds.add(s.id);
+      }
+      viewingSessionId = null;
+      selectedIndex = -1;
+      renderHistoryList();
+      renderAllTelemetryViews();
+    });
+
     ui.btnGet.addEventListener('click', () => {
       void syncTelemetryFromBoard({ trigger: 'manual-get', allowAutoClear: prefs.autoClearAfterSave, switchToLive: true }).catch(() => {});
     });
@@ -2838,7 +3415,7 @@
         savedSessions = await dbGetAllSessions();
         renderHistoryList();
         if (savedSessions.length > 0 && liveRecords.length === 0) {
-          viewingSessionId = savedSessions[0].id;
+          viewingSessionId = (prefs.chartScope === 'combined') ? null : savedSessions[0].id;
           log(`Loaded ${savedSessions.length} saved session(s) from device storage.`);
         }
       } catch (err) {

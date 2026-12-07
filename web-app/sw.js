@@ -1,4 +1,4 @@
-const CACHE_NAME = 'satwb-telemetry-v5';
+const CACHE_NAME = 'satwb-telemetry-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
